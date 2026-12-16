@@ -6,7 +6,10 @@
 
 import { k } from "./kaplayCtx.js";
 import { PHYSICS } from "./config.js";
-import { getInput, consumeJump } from "./controls.js";
+import { getInput, consumeJump, consumeAttack } from "./controls.js";
+
+// Kaplay 3001.0.19 沒有 ellipse 元件：用 circle(1) + 非等比 scale 自製橢圓。
+const ellipse = (w, h) => [k.circle(1), k.scale(k.vec2(w / 2, h / 2))];
 
 // 原始幀 187×260，縮放 0.5 → 顯示約 94×130（與先前 GDevelop 版調過的顯示尺寸一致）。
 const PLAYER_SCALE = 0.5;
@@ -45,6 +48,58 @@ export function makePlayer(pos) {
   let sinceJumpPressed = Infinity;
   let jumpCut = true;
   let landT = 0; // 落地瞬間短暫顯示 land 幀的視窗
+
+  // --- 第二階段：木劍攻擊 + 受擊無敵 -------------------------------------
+  // 攻擊只疊加劍弧特效與前方判定盒，不動 hero-sheet、不改任何手感參數。
+  player.attackT = 0;      // 劍弧作用中剩餘時間
+  player.attackCd = 0;     // 攻擊冷卻
+  player.hurtT = 0;        // 受擊後無敵剩餘時間（閃爍）
+  let attackFx = null;
+
+  const spawnAttackFx = () => {
+    const f = player.facing;
+    const fx = k.add([k.pos(player.pos.x, player.pos.y), k.z(15)]);
+    // 劍身：銀色橢圓斜放（深灰大一圈墊底當輪廓）；握柄：小木矩形；弧光：三顆漸淡的光點。
+    fx.add([
+      ...ellipse(83, 21), k.pos(f * 54, -20), k.anchor("center"), k.rotate(-38 * f),
+      k.color(110, 120, 135),
+    ]);
+    fx.add([
+      ...ellipse(76, 15), k.pos(f * 54, -20), k.anchor("center"), k.rotate(-38 * f),
+      k.color(228, 235, 242),
+    ]);
+    fx.add([
+      k.rect(18, 7), k.pos(f * 24, -5), k.anchor("center"), k.rotate(-38 * f),
+      k.color(146, 102, 62), k.outline(1, k.rgb(96, 64, 36)),
+    ]);
+    for (const [dx, dy, r, o] of [[40, -46, 7, 0.55], [62, -34, 6, 0.45], [74, -16, 5, 0.35]]) {
+      fx.add([k.circle(r), k.pos(f * dx, dy), k.anchor("center"), k.color(255, 255, 255), k.opacity(o)]);
+    }
+    return fx;
+  };
+
+  // 目前劍弧判定盒（世界座標）；不在攻擊中回傳 null。場景用它判定史萊姆命中。
+  player.attackBox = () => {
+    if (player.attackT <= 0) return null;
+    return {
+      x: player.pos.x + (player.facing > 0 ? 4 : -100),
+      y: player.pos.y - 62,
+      w: 96,
+      h: 116,
+    };
+  };
+
+  // 受擊：無敵中回傳 false（不重複扣心）；否則進入無敵 + 被擊退，場景負責扣心。
+  player.hurt = (dir) => {
+    if (player.hurtT > 0) return false;
+    player.hurtT = 1.2;
+    player.vx = dir * 230;
+    player.vel.y = -300;
+    return true;
+  };
+  player.grantInvincible = (t) => {
+    player.hurtT = Math.max(player.hurtT, t);
+  };
 
   player.onUpdate(() => {
     const input = getInput();
@@ -90,6 +145,29 @@ export function makePlayer(pos) {
     // 下落加重：比上升更快，弧線不飄。
     if (player.vel.y > 0) {
       player.vel.y += (PHYSICS.FALL_MULT - 1) * PHYSICS.GRAVITY * dt;
+    }
+
+    // 木劍攻擊：按下 → 0.22s 劍弧 + 0.38s 冷卻；不影響移動/跳躍/動畫狀態機。
+    player.attackCd -= dt;
+    if (consumeAttack() && player.attackCd <= 0 && player.attackT <= 0) {
+      player.attackT = 0.22;
+      player.attackCd = 0.38;
+      attackFx = spawnAttackFx();
+    }
+    if (player.attackT > 0) {
+      player.attackT -= dt;
+      if (attackFx) attackFx.pos = k.vec2(player.pos.x, player.pos.y);
+      if (player.attackT <= 0 && attackFx) {
+        k.destroy(attackFx);
+        attackFx = null;
+      }
+    }
+
+    // 受擊無敵閃爍。
+    if (player.hurtT > 0) {
+      player.hurtT -= dt;
+      player.opacity = Math.floor(player.hurtT * 12) % 2 ? 0.3 : 0.9;
+      if (player.hurtT <= 0) player.opacity = 1;
     }
 
     // 落地瞬間：壓扁 + 短暫 land 幀。

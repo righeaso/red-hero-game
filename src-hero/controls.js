@@ -10,6 +10,7 @@ const input = {
   right: false,
   jump: false,     // 邊緣旗標，玩家每幀 consume
   jumpHeld: false, // 按住旗標 — 驅動可變跳高
+  attack: false,   // 邊緣旗標（第二階段木劍），玩家每幀 consume
 };
 
 /** 即時輸入物件（玩家每幀讀取）。 */
@@ -21,6 +22,15 @@ export function getInput() {
 export function consumeJump() {
   if (input.jump) {
     input.jump = false;
+    return true;
+  }
+  return false;
+}
+
+/** 每按一次回傳一次 true，之後清除攻擊邊緣旗標。 */
+export function consumeAttack() {
+  if (input.attack) {
+    input.attack = false;
     return true;
   }
   return false;
@@ -40,6 +50,8 @@ export function bindKeyboard() {
   k.onKeyPress(["space", "up", "w"], () => (input.jump = true));
   k.onKeyDown(["space", "up", "w"], () => (input.jumpHeld = true));
   k.onKeyRelease(["space", "up", "w"], () => (input.jumpHeld = false));
+  // 木劍攻擊：J 鍵（第二階段）。
+  k.onKeyPress("j", () => (input.attack = true));
 }
 
 // --- 手機 DOM 按鈕（沿用骨架寫法：pointer + touch 雙路、多點觸控可同時作用） -----
@@ -50,6 +62,7 @@ export function bindTouchButtons() {
   const left = document.getElementById("btn-left");
   const right = document.getElementById("btn-right");
   const jump = document.getElementById("btn-jump");
+  const sword = document.getElementById("btn-sword");
   if (!left || !right || !jump) return;
   touchBound = true;
 
@@ -94,6 +107,26 @@ export function bindTouchButtons() {
   jump.addEventListener("touchstart", jumpDown, { passive: false });
   jump.addEventListener("touchend", jumpUp, { passive: false });
   jump.addEventListener("touchcancel", jumpUp, { passive: false });
+
+  // 木劍鈕（第二階段；舊頁面沒有此鈕時自動略過）。
+  if (sword) {
+    const swordDown = (e) => {
+      e.preventDefault();
+      input.attack = true;
+      sword.classList.add("is-active");
+    };
+    const swordUp = (e) => {
+      e.preventDefault();
+      sword.classList.remove("is-active");
+    };
+    sword.addEventListener("pointerdown", swordDown);
+    sword.addEventListener("pointerup", swordUp);
+    sword.addEventListener("pointercancel", swordUp);
+    sword.addEventListener("pointerleave", swordUp);
+    sword.addEventListener("touchstart", swordDown, { passive: false });
+    sword.addEventListener("touchend", swordUp, { passive: false });
+    sword.addEventListener("touchcancel", swordUp, { passive: false });
+  }
 }
 
 /** 離開遊戲時清除所有按住狀態，避免方向黏到下一場景。 */
@@ -102,4 +135,5 @@ export function resetInput() {
   input.right = false;
   input.jump = false;
   input.jumpHeld = false;
+  input.attack = false;
 }
