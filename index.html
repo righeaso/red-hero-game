@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#87b4eb" />
-    <title>紅髮少年 — 測試關卡（第一階段）</title>
+    <title>紅髮少年 — 測試關卡（第二階段）</title>
     <link rel="icon" href="data:," />
     <style>
       html, body {
@@ -66,6 +66,8 @@
         color: #16222e;
       }
       #btn-jump { width: 80px; height: 80px; }
+      #action-btns { display: flex; gap: 14px; align-items: flex-end; }
+      #btn-sword { width: 68px; height: 68px; font-size: 30px; }
     </style>
   </head>
   <body>
@@ -73,13 +75,16 @@
       <canvas id="game" tabindex="0"></canvas>
     </main>
 
-    <!-- 手機觸控按鈕（左 / 右 / 跳），由 src-hero/controls.js 綁定。 -->
+    <!-- 手機觸控按鈕（左 / 右 / 劍 / 跳），由 src-hero/controls.js 綁定。 -->
     <div id="touch-controls">
       <div id="dpad">
         <button id="btn-left" type="button" aria-label="向左">◀</button>
         <button id="btn-right" type="button" aria-label="向右">▶</button>
       </div>
-      <button id="btn-jump" type="button" aria-label="跳躍">⤴</button>
+      <div id="action-btns">
+        <button id="btn-sword" type="button" aria-label="木劍攻擊">⚔</button>
+        <button id="btn-jump" type="button" aria-label="跳躍">⤴</button>
+      </div>
     </div>
 
     <script>
