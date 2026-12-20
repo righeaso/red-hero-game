@@ -1,0 +1,18 @@
+name: Temp rename v23.1 to index
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename temp file to index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ls -l slash-v23.1.html || true
+          git mv slash-v23.1.html index.html
+          git commit -m "Rename slash-v23.1.html to index.html (v23.1 prologue fix)"
+          git push
