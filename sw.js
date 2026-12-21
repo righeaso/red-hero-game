@@ -1,4 +1,4 @@
-/* 約定之地・艾爾法 — Service Worker（v24.2）
+/* 約定之地・艾爾法 — Service Worker（v24.3）
    策略：
    - 導覽 / index.html：network-first（每次上線都先拿最新版，避免舊版卡快取；
      離線時才退回快取）。這是為了不破壞歷版靠 ?v= 換版的習慣——SW 不改寫 URL、
@@ -6,7 +6,7 @@
    - 音樂（.mp3）與靜態檔（圖示 / manifest 等）：cache-first，抓過就不再重抓。
    - 其他同源 GET：network-first，失敗退回快取。
    升版方式：改 SW_VERSION（常數一改，舊快取在 activate 時全清）。 */
-const SW_VERSION = "v24.2.1";
+const SW_VERSION = "v24.3";
 const STATIC_CACHE = "elpha-static-" + SW_VERSION;
 const RUNTIME_CACHE = "elpha-runtime-" + SW_VERSION;
 
