@@ -1,0 +1,24 @@
+name: Rename v24.5
+
+on:
+  push:
+    paths:
+      - '.github/workflows/rename-v245.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename slash-v245.html to index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -f index.html ]; then git rm index.html; fi
+          git mv slash-v245.html index.html
+          git commit -m "Rename slash-v245.html to index.html (v24.5)"
+          git push
