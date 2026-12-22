@@ -1,0 +1,23 @@
+name: Rename v2415 to index
+
+on:
+  push:
+    branches: [main]
+    paths: ['slash-v2415.html']
+
+permissions:
+  contents: write
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename slash-v2415.html to index.html
+        run: |
+          if [ ! -f slash-v2415.html ]; then echo "slash-v2415.html not found, nothing to do"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git mv slash-v2415.html index.html
+          git commit -m "Rename slash-v2415.html to index.html (v24.15)"
+          git push
