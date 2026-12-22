@@ -3,7 +3,6 @@ name: Rename v2415 to index
 on:
   push:
     branches: [main]
-    paths: ['slash-v2415.html']
 
 permissions:
   contents: write
