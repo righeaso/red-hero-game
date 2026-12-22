@@ -1,0 +1,23 @@
+name: Rename slash-v249 to index
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/rename-v249.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename slash-v249 to index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git mv slash-v249.html index.html
+          git commit -m "Rename slash-v249.html to index.html for v24.9"
+          git push
