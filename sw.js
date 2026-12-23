@@ -5,8 +5,8 @@
      不攔截查詢字串，新版 index.html 一部署就會被抓到。
    - 音樂（.mp3）與靜態檔（圖示 / manifest 等）：cache-first，抓過就不再重抓。
    - 其他同源 GET：network-first，失敗退回快取。
-   升版方式：改 SW_VERSION（常數一改，舊快取在 activate 時全清）。 */
-const SW_VERSION = "v24.17";
+   升版方式：改 SW_VERSION（常數一改，舊快9在 activate 時全清）。 */
+const SW_VERSION = "v24.19";
 const STATIC_CACHE = "elpha-static-" + SW_VERSION;
 const RUNTIME_CACHE = "elpha-runtime-" + SW_VERSION;
 
