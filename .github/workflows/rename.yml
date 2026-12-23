@@ -1,0 +1,17 @@
+name: Rename v2421
+on:
+  push:
+    branches: [main]
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git mv slash-v2421.html index.html
+          git commit -m "deploy v24.21"
+          git push
