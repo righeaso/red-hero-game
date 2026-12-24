@@ -1,17 +1,14 @@
 /* 約定之地・艾爾法 — Service Worker（v24.3）
 策略：
-- 導覽 / index.html：network-first（每次上線都先拿最新版，避免舊版卡快取；
-離線時才退回快取）。這是為了不破壞歷版靠 ?v= 換版的習慣——SW 不改寫 URL、
-不攔截查詢字串，新版 index.html 一部署就會被抓到。
+- 導覽 / index.html：network-first（每次上線都先拿最新版，避免舊版卡快取；離線時才退回快取）。這是為了不破壞歷版靠 ?v= 換版的習慣——SW 不改寫 URL、不攔截查詢字串，新版 index.html 一部署就會被抓到。
 - 音樂（.mp3）與靜態檔（圖示 / manifest 等）：cache-first，抓過就不再重抓。
 - 其他同源 GET：network-first，失敗退回快取。
 升版方式：改 SW_VERSION（常數一改，舊快取在 activate 時全清）。 */
-const SW_VERSION = "v24.27";
+const SW_VERSION = "v24.29";
 const STATIC_CACHE = "elpha-static-" + SW_VERSION;
 const RUNTIME_CACHE = "elpha-runtime-" + SW_VERSION;
 
-/* 安裝時先把外殼（manifest + 圖示）放進快取；index.html 刻意不預快取，
-一律走 network-first，確保永遠先試最新版。 */
+/* 安裝時先把外殼（manifest + 圖示）放進快取；index.html 刻意不預快取，一律走 network-first，確保永遠先試最新版。 */
 const SHELL = [
   "./manifest.webmanifest",
   "./icon-192.png",
@@ -60,42 +57,46 @@ self.addEventListener("fetch", (event) => {
 
   if (isDocumentRequest(request, url)) {
     // network-first：強制向網路確認最新版（no-cache 會先向伺服器驗證）
+    const freshRequest = new Request(request, { cache: "no-cache" });
     event.respondWith(
-      fetch(request, { cache: "no-cache" }).then((resp) => {
-        if (resp && resp.ok) {
-          const copy = resp.clone();
-          caches.open(RUNTIME_CACHE).then((c) => c.put("./index.html", copy)).catch(() => {});
-        }
-        return resp;
-      }).catch(() => caches.match("./index.html", { ignoreSearch: true }))
+      fetch(freshRequest)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }
 
   if (isCacheFirstAsset(url)) {
     event.respondWith(
-      caches.match(request, { ignoreSearch: true }).then((hit) => {
-        if (hit) return hit;
-        return fetch(request).then((resp) => {
-          if (resp && resp.ok) {
-            const copy = resp.clone();
-            caches.open(RUNTIME_CACHE).then((c) => c.put(request, copy)).catch(() => {});
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
           }
-          return resp;
+          return response;
         });
       })
     );
     return;
   }
 
-  // 其他同源 GET：network-first，離線退回快取
   event.respondWith(
-    fetch(request).then((resp) => {
-      if (resp && resp.ok) {
-        const copy = resp.clone();
-        caches.open(RUNTIME_CACHE).then((c) => c.put(request, copy)).catch(() => {});
-      }
-      return resp;
-    }).catch(() => caches.match(request, { ignoreSearch: true }))
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.match(request))
   );
 });
