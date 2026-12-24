@@ -1,5 +1,8 @@
 name: Rename slash-v2427 to index
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
