@@ -1,0 +1,19 @@
+name: Rename slash-v2427 to index
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename slash-v2427.html to index.html
+        run: |
+          git mv slash-v2427.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rename slash-v2427.html to index.html"
+          git push
