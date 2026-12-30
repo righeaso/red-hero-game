@@ -1066,7 +1066,9 @@ function L2upd(d){
     精靈（自有物理）、飛行、死亡中不適用；本函式在敵人迴圈之後執行，校正完才繪製。 */
  for(const e of en){
   if(e.dead||e.dying||e.t=='elf'||e.t=='bat')continue;
-  if(e.y>=G-2){for(const hx of[5025,7000]){if(e.x>hx-95&&e.x<hx+95){const a=hx-95,b=hx+95;e.x=(e.x-a<b-e.x)?a:b;e.vx=0;if(e.pd)e.pd=(e.x==a)?-1:1}}}
+  if(e.y>=G-2){const hw=e.t=='bear'?30:0;for(const hx of[5025,7000]){if(e.x>hx-95-hw&&e.x<hx+95+hw){const a=hx-95-hw,b=hx+95+hw;e.x=(e.x-a<b-e.x)?a:b;e.vx=0;if(e.pd)e.pd=(e.x==a)?-1:1}}}
+  /* 熊體型大爬不上倒木/根盤：貼地時側面擋住，不穿透（其他敵人維持踏上頂面） */
+  if(e.t=='bear'&&e.y>=G-2)for(const q of PLAT2){if(!q.prof||q.y<380)continue;if(e.x>q.x-30&&e.x<q.x+q.w+30){const ty=profTopY(q,Math.max(q.x,Math.min(q.x+q.w,e.x)));if(ty!=null&&ty<G-28){const a=q.x-30,b=q.x+q.w+30;e.x=(e.x-a<b-e.x)?a:b;e.vx=0;if(e.pd)e.pd=(e.x==a)?-1:1}}}
   let gy=G;
   for(const q of PLAT2){if(!q.prof)continue;const by=profBotY(q,e.x);if(by==null||by<G-2)continue;const ty=profTopY(q,e.x);if(ty!=null&&ty<gy)gy=ty}
   if(gy<G){
