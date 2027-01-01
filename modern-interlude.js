@@ -9,7 +9,7 @@
     return im;
   }
 
-  const ART_VER = "art28";
+  const ART_VER = "art29";
   const interludeBgm = new Audio("assets/interlude-night.mp3?v=" + ART_VER);
   interludeBgm.loop = true;
   interludeBgm.preload = "auto";
@@ -520,19 +520,28 @@
     return im && im.complete && im.naturalWidth;
   }
 
-  function drawBg(im) {
+  // 背景放大，門、座位、窗戶才跟得上角色身高。角色尺寸不動，腳仍踩在 GROUND。
+  const BG_FLOOR = 508;
+  const OFFICE_SCALE = 1.32;
+  const STREET_SCALE = 1.45;
+
+  function drawBg(im, scale) {
     if (!ready(im)) {
       ctx.fillStyle = "#0b1020";
       ctx.fillRect(0, 0, 960, 540);
       return;
     }
-    const bw = im.naturalWidth;
-    const bh = im.naturalHeight;
+    const s = scale || 1;
+    const bw = im.naturalWidth * s;
+    const bh = im.naturalHeight * s;
     const maxScroll = Math.max(0, bw - 960);
     const span = Math.max(1, MOD.worldW - 960);
     const x = -maxScroll * Math.max(0, Math.min(1, MOD.cam / span));
+    const y = GROUND - BG_FLOOR * s;
+    ctx.fillStyle = "#07080e";
+    ctx.fillRect(0, 0, 960, 540);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(im, x, 0, bw, bh);
+    ctx.drawImage(im, x, y, bw, bh);
   }
 
   function drawSprite(im, x, h, face) {
@@ -670,7 +679,7 @@
   }
 
   function drawOffice() {
-    drawBg(ART.office);
+    drawBg(ART.office, OFFICE_SCALE);
     ctx.fillStyle = "rgba(255,255,255,.62)";
     ctx.font = "600 16px 'Microsoft JhengHei', sans-serif";
     ctx.textAlign = "left";
@@ -691,7 +700,7 @@
   }
 
   function drawStreet() {
-    drawBg(ART.street);
+    drawBg(ART.street, STREET_SCALE);
     const lampDie = MOD.phase === "threshold" ? Math.min(1, MOD.t / 1.4) : 0;
     if (lampDie > 0) {
       ctx.fillStyle = "rgba(0,0,0," + lampDie * 0.45 + ")";
