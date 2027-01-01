@@ -43,22 +43,40 @@
     girlWalk: loadWalk("girl-walk-step", 20),
     bossWalk: loadWalk("boss-walk", 34),
     mateWalk: loadWalk("mate-game-walk", 2),
+    faceXi: loadImg("assets/face/hero-face-xi.png?v=face1"),
+    faceNu: loadImg("assets/face/hero-face-nu.png?v=face1"),
+    faceAi: loadImg("assets/face/hero-face-ai.png?v=face1"),
+    faceLe: loadImg("assets/face/hero-face-le.png?v=face1"),
+    mateXi: loadImg("assets/face/mate-face-xi.png?v=face4"),
+    mateNu: loadImg("assets/face/mate-face-nu.png?v=face4"),
+    bossNu: loadImg("assets/face/boss-face-nu.png?v=face4"),
   };
+  const FACE = {
+    hero: { xi: ART.faceXi, nu: ART.faceNu, ai: ART.faceAi, le: ART.faceLe },
+    mate: { xi: ART.mateXi, nu: ART.mateNu },
+    boss: { nu: ART.bossNu },
+  };
+  function linePortrait(line) {
+    if (!line || !line.speaker || !line.face || !FACE[line.speaker]) return null;
+    const im = FACE[line.speaker][line.face];
+    if (!im || !im.complete || !im.naturalWidth) return null;
+    return im;
+  }
 
-  const HERO_CYCLE = 247;
-  const GIRL_CYCLE = 54;
-  const BOSS_CYCLE = 82;
+  const HERO_CYCLE = 106;
+  const GIRL_CYCLE = 23;
+  const BOSS_CYCLE = 35;
 
   const GROUND = 508;
-  const HERO_H = 248;
-  const BOSS_H = 248;
-  const GIRL_H = 165;
-  const HERO_R = 51;
-  const GIRL_R = 32;
-  const BOSS_R = 45;
-  const HERO_SPD = 156;
-  const GIRL_SPD = 74;
-  const BOSS_SPD = 58;
+  const HERO_H = 107;
+  const BOSS_H = 107;
+  const GIRL_H = 71;
+  const HERO_R = 22;
+  const GIRL_R = 14;
+  const BOSS_R = 19;
+  const HERO_SPD = 67;
+  const GIRL_SPD = 32;
+  const BOSS_SPD = 25;
 
   const MOD = {
     active: false,
@@ -94,27 +112,28 @@
     streetTalked: false,
   };
 
+  // 每一句只顯示正在說話的人。表情跟這一句的台詞、聲音綁在一起。
   const SLEEP_CALL = [
-    { who: "", tx: "玄朗~玄朗~你怎麼還在睡啊？", voice: "meta-01" },
+    { who: "女同事", speaker: "mate", face: "xi", tx: "玄朗~玄朗~你怎麼還在睡啊？", voice: "meta-01" },
   ];
   const WAKE_TALK = [
-    { who: "女同事", tx: "該下班了。" },
-    { who: "魏玄朗", tx: "……嗯？已經這麼晚了。" },
-    { who: "女同事", tx: "主管還在。你自己小心。", voice: "meta-02" },
-    { who: "", tx: "他離開自己的位子，往會議室走去。" },
+    { who: "女同事", speaker: "mate", face: "xi", tx: "該下班了。" },
+    { who: "魏玄朗", speaker: "hero", face: "ai", tx: "……嗯？已經這麼晚了。" },
+    { who: "女同事", speaker: "mate", face: "nu", tx: "主管還在。你自己小心。", voice: "meta-02" },
+    { who: "旁白", tx: "他離開自己的位子，往會議室走去。" },
   ];
   const MEET = [
-    { who: "主管", tx: "客戶那邊不能再讓。你再幫對方說話，這個案子就砸了。", voice: "boss-01" },
-    { who: "魏玄朗", tx: "可是對方已經被逼到沒路走了。我們不能只看數字。" },
-    { who: "主管", tx: "你就是這樣。看到別人有困難就往前衝，連自己會不會受傷都不顧。", voice: "boss-02" },
-    { who: "魏玄朗", tx: "那就讓我去。這件事我來扛。就算最後吃虧的是我，我也不會看著不管。", voice: "hero-01" },
-    { who: "", tx: "會議結束。整層樓只剩加班的燈，還有窗外越下越大的雨。" },
+    { who: "主管", speaker: "boss", face: "nu", tx: "客戶那邊不能再讓。你再幫對方說話，這個案子就砸了。", voice: "boss-01" },
+    { who: "魏玄朗", speaker: "hero", face: "nu", tx: "可是對方已經被逼到沒路走了。我們不能只看數字。" },
+    { who: "主管", speaker: "boss", face: "nu", tx: "你就是這樣。看到別人有困難就往前衝，連自己會不會受傷都不顧。", voice: "boss-02" },
+    { who: "魏玄朗", speaker: "hero", face: "nu", tx: "那就讓我去。這件事我來扛。就算最後吃虧的是我，我也不會看著不管。", voice: "hero-01" },
+    { who: "旁白", tx: "整層樓只剩加班的燈，還有窗外越下越大的雨。" },
   ];
   const STREET = [
-    { who: "魏玄朗", tx: "小朋友，妳的家人呢？", voice: "hero-02" },
-    { who: "", tx: "紅衣小女孩沒有回答。雨那麼大，她卻像走在另一個世界裡。" },
-    { who: "魏玄朗", tx: "喂，前面很暗，不要再走了。", voice: "hero-03" },
-    { who: "", tx: "她沒有停，也沒有回頭。街燈開始一盞一盞熄滅。" },
+    { who: "魏玄朗", speaker: "hero", face: "xi", tx: "小朋友，妳的家人呢？", voice: "hero-02" },
+    { who: "旁白", tx: "紅衣小女孩沒有回答。雨那麼大，她卻像走在另一個世界裡。" },
+    { who: "魏玄朗", speaker: "hero", face: "nu", tx: "喂，前面很暗，不要再走了。", voice: "hero-03" },
+    { who: "旁白", tx: "她沒有停，也沒有回頭。街燈開始一盞一盞熄滅。" },
   ];
 
   function voiceClip(name) {
@@ -540,7 +559,7 @@
     ctx.scale(face, 1);
     ctx.fillStyle = "rgba(0,0,0,.42)";
     ctx.beginPath();
-    ctx.ellipse(0, -1, Math.max(16, h * 0.16), 5.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -1, Math.max(7, h * 0.16), 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.drawImage(pic, -w / 2, -h, w, h);
     ctx.restore();
@@ -738,7 +757,7 @@
     ctx.scale(face || 1, 1);
     ctx.fillStyle = "rgba(0,0,0,.42)";
     ctx.beginPath();
-    ctx.ellipse(0, -1, Math.max(16, h * 0.16), 5.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -1, Math.max(7, h * 0.16), 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.drawImage(pic, -w / 2, -h, w, h);
     ctx.restore();
@@ -757,7 +776,7 @@
     ctx.scale(-1, 1);
     ctx.fillStyle = "rgba(0,0,0,.42)";
     ctx.beginPath();
-    ctx.ellipse(0, -1, Math.max(16, h * 0.16), 5.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -1, Math.max(7, h * 0.16), 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.drawImage(pic, -w / 2, -h, w, h);
     ctx.restore();
@@ -801,22 +820,47 @@
     }
     if (MOD.dlg) {
       const line = MOD.dlg.lines[MOD.dlgI];
+      const face = linePortrait(line);
+      const showSlot = !!(line.who && line.who !== "旁白");
+      const boxX = 48, boxY = 28, boxW = 864, boxH = 156;
+      const textX = showSlot ? 196 : 72;
+      const textW = showSlot ? 692 : 812;
       ctx.fillStyle = "rgba(10,10,18,.88)";
-      ctx.fillRect(70, 52, 820, 118);
+      ctx.fillRect(boxX, boxY, boxW, boxH);
       ctx.strokeStyle = "rgba(224,194,122,.45)";
-      ctx.strokeRect(70, 52, 820, 118);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+      if (showSlot) {
+        ctx.fillStyle = "rgba(18,16,28,.95)";
+        ctx.fillRect(60, 40, 124, 132);
+        if (face) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(60, 40, 124, 132);
+          ctx.clip();
+          const crop = line.speaker === "mate" ? [240, 180, 1480, 1480] : line.speaker === "boss" ? [120, 120, 1680, 1680] : [90, 80, 1760, 1760];
+          ctx.drawImage(face, crop[0], crop[1], crop[2], crop[3], 60, 40, 124, 132);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = "#ffd98a";
+          ctx.font = "800 22px 'Microsoft JhengHei', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(line.who, 122, 112);
+        }
+        ctx.strokeStyle = "rgba(224,194,122,.7)";
+        ctx.strokeRect(60, 40, 124, 132);
+      }
       ctx.textAlign = "left";
       if (line.who) {
         ctx.fillStyle = "#ffd98a";
         ctx.font = "800 18px 'Microsoft JhengHei', sans-serif";
-        ctx.fillText(line.who, 92, 82);
+        ctx.fillText(line.who, textX, 62);
       }
       ctx.fillStyle = "#f6edd8";
       ctx.font = "600 20px 'Microsoft JhengHei', sans-serif";
-      wrapText(line.tx, 92, line.who ? 112 : 100, 776, 28);
+      wrapText(line.tx, textX, line.who ? 94 : 78, textW, 28);
       ctx.fillStyle = "rgba(246,237,216,.6)";
       ctx.font = "500 13px 'Microsoft JhengHei', sans-serif";
-      ctx.fillText("點一下或按空白鍵繼續", 92, 156);
+      ctx.fillText("點一下或按空白鍵繼續", textX, 168);
     }
     if (MOD.fade > 0) {
       ctx.fillStyle = "rgba(0,0,0," + MOD.fade + ")";
@@ -889,6 +933,9 @@
       dur: voiceAudio && isFinite(voiceAudio.duration) ? voiceAudio.duration : 0,
       line: line ? line.tx : "",
       voice: line && line.voice ? line.voice : "",
+      face: line && line.face ? line.face : "",
+      who: line && line.who ? line.who : "",
+      speaker: line && line.speaker ? line.speaker : "",
     };
   };
 
