@@ -119,8 +119,9 @@ body.touchui #joy,body.touchui #cluster button,body.touchui #mini button,body.to
 @keyframes ttBlink{0%,100%{opacity:.28}50%{opacity:1}}
 #titleOv .tt-hint{font-family:"AlfarEpic","Noto Serif TC","Songti TC","PMingLiU",serif;margin-top:1.4cqw;padding:.28em .9em;border-radius:999px;background:rgba(8,6,16,.55);font-size:clamp(11px,1.7cqw,14px);letter-spacing:.18em;color:rgba(255,248,230,.94);text-shadow:0 1px 2px rgba(0,0,0,.9)}
 #titleOv .tt-restart{display:none;margin-top:1.5cqw;padding:.4cqw 1.2cqw;border:0;background:transparent;font-family:"AlfarEpic","Noto Serif TC","Songti TC","PMingLiU",serif;font-size:clamp(14px,2.2cqw,20px);font-weight:700;letter-spacing:.28em;text-indent:.28em;color:#ffe9a8;text-shadow:0 2px 8px rgba(0,0,0,.75);cursor:pointer}
-#titleOv.has-run .tt-restart{display:block}
-#titleOv.has-run .tt-start{margin-top:5.2cqw}
+#titleOv.has-run{cursor:default}
+#titleOv.has-run .tt-restart{display:inline-block;margin-top:1.6cqw;padding:.38em 1.15em;border:1px solid rgba(255,233,168,.72);border-radius:999px;background:rgba(8,6,16,.5);cursor:pointer}
+#titleOv.has-run .tt-start{margin-top:5.2cqw;cursor:pointer}
 #titleOv .tt-ver{position:absolute;right:14px;bottom:10px;font-size:12px;letter-spacing:.18em;color:rgba(255,255,255,.42)}
 #titleOv.leave{animation:ttLeave 2.5s ease forwards}
 @keyframes ttLeave{0%{filter:brightness(1)}28%{filter:brightness(1.4)}100%{opacity:0;filter:brightness(1.15)}}
@@ -149,7 +150,7 @@ body.modern #cluster,body.modern #mini,body.modern #joy{visibility:hidden}
 <div class="stage">
 <canvas id="c" width="960" height="540"></canvas>
 <div id="pauseOv">暫停</div>
-<div id="titleOv" role="button" aria-label="開始遊戲"><div class="tt-main">約定之地艾爾法</div><div class="tt-rule"></div><div class="tt-start" id="ttStart">開始遊戲</div><button type="button" class="tt-restart" id="ttRestart">重新開始</button><div class="tt-hint" id="ttHint">按任意鍵 ・ 點擊畫面</div><div class="tt-ver"></div></div>
+<div id="titleOv" role="button" aria-label="開始遊戲"><div class="tt-main">約定之地艾爾法</div><div class="tt-rule"></div><div class="tt-start" id="ttStart">開始遊戲</div><button type="button" class="tt-restart" id="ttRestart">從序幕開始</button><div class="tt-hint" id="ttHint">按任意鍵 ・ 點擊畫面</div><div class="tt-ver"></div></div>
 <div id="storyOv" aria-live="polite">
  <button id="storySkip" type="button" aria-label="跳過過場">跳過過場</button>
  <div class="st-kicker">記憶　廣告公司</div>
@@ -253,7 +254,7 @@ function beginSavedLevelOne(){markStory();saveRun('l1',0);reset()}
 function syncTitleRun(){
  const ov=document.getElementById('titleOv'),st=document.getElementById('ttStart'),hi=document.getElementById('ttHint'),run=loadRun();
  if(!ov||!st||!hi)return;
- if(run){runCp=run.cp;runScore=run.score;ov.classList.add('has-run');st.textContent='繼續旅程';hi.textContent=(CP_NAME[run.cp]||'旅程')+'　・　空白鍵繼續'}
+ if(run){runCp=run.cp;runScore=run.score;ov.classList.add('has-run');st.textContent='繼續旅程';hi.textContent=(CP_NAME[run.cp]||'旅程')+'　・　點「繼續旅程」或「從序幕開始」'}
  else{ov.classList.remove('has-run');st.textContent='開始遊戲';hi.textContent='按任意鍵 ・ 點擊畫面'}}
 function skipStoryGate(){
  if(window.__PRO){window.__PRO.active=false;window.__PRO.ended=true}
@@ -2139,7 +2140,7 @@ function finishStart(){
    if(s>=N){clearInterval(titleFadeT);titleFadeT=null;try{titleBgm.pause()}catch(e){}}},50);
  }
 }
-document.getElementById('titleOv').addEventListener('pointerdown',e=>{if(e.target&&e.target.id==='ttRestart'){e.preventDefault();e.stopPropagation();clearRun();syncTitleRun();startGame('new');return}startGame(loadRun()?'continue':'new')});/* 不 stopPropagation：window 上的手勢監聽（bgmStart/proWanted/firstTouch 全螢幕/musRetry）要照常收到同一個手勢 */
+document.getElementById('titleOv').addEventListener('pointerdown',e=>{if(e.target&&e.target.id==='ttRestart'){e.preventDefault();e.stopPropagation();clearRun();syncTitleRun();startGame('new');return}if(loadRun()){if(e.target&&e.target.id==='ttStart')startGame('continue');return}startGame('new')});/* 有休息點時，點畫面不再直接繼續，避免序幕和過場被跳過。不 stopPropagation：window 上的手勢監聽要照常收到同一個手勢 */
 syncTitleRun();
 
 /* v23.8 開場 boot gate：序章模組（後置 script）執行前，主迴圈只准畫載入畫面、不准畫主遊戲 */
@@ -2156,7 +2157,7 @@ function tryDash(dr){if(paused||state!='play'||dashT>0||dashCd>0||p.twT>0||p.fla
 addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
- if(window.__MODERN&&window.__MODERN.active){if(k=='escape'){window.__MODERN.skip();return}if(k==' '||k=='enter'){window.__MODERN.advance();return}keys[k]=true;return}if(storyOn){if(k=='escape'){storyEnd();return}if(k==' '||k=='enter'||k=='p'){storyAdvance();return}return}if(titleOn){startGame(loadRun()?'continue':'new');return}if(k=='escape'){if(!e.repeat)togPause();return}if(k=='p'){if(state=='clear1'){setPaused(false);startL2()}return}/* v24.35：P 只剩「過關待進（clear1）按 P 往下一關」一個功能，其餘時刻（遊玩中／敗北／第二關結算／序章）完全無作用——拔除 v24.17 的 P 重開，避免誤按整趟重來；暫停維持 Esc 專用 */
+ if(window.__MODERN&&window.__MODERN.active){if(k=='escape'){window.__MODERN.skip();return}if(k==' '||k=='enter'){window.__MODERN.advance();return}keys[k]=true;return}if(storyOn){if(k=='escape'){storyEnd();return}if(k==' '||k=='enter'||k=='p'){storyAdvance();return}return}if(titleOn){if(loadRun())return;startGame('new');return}if(k=='escape'){if(!e.repeat)togPause();return}if(k=='p'){if(state=='clear1'){setPaused(false);startL2()}return}/* v24.35：P 只剩「過關待進（clear1）按 P 往下一關」一個功能，其餘時刻（遊玩中／敗北／第二關結算／序章）完全無作用——拔除 v24.17 的 P 重開，避免誤按整趟重來；暫停維持 Esc 專用 */
  if(e.repeat){keys[k]=true;return}
  keys[k]=true;
  const dk=(k=='arrowright'||k=='d')?1:(k=='arrowleft'||k=='a')?-1:0;
