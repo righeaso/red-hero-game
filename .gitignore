@@ -1,0 +1,10 @@
+.env
+.env.*
+*.pyc
+__pycache__/
+_*.py
+agent-tools/
+assets/_walk_preview/
+assets/red-slash/keyed-*.png
+assets/赤劍-*.png
+assets/red-slash/sheet-preview.jpg
