@@ -355,7 +355,8 @@
     if (skip) skip.style.display = "none";
     stopVoice();
     stopStoryMusic();
-    if (typeof reset === "function") reset();
+    if (typeof beginSavedLevelOne === "function") beginSavedLevelOne();
+    else if (typeof reset === "function") reset();
     else if (typeof startL2 === "function") startL2();
   }
 

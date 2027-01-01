@@ -117,7 +117,10 @@ body.touchui #joy,body.touchui #cluster button,body.touchui #mini button,body.to
 #titleOv .tt-rule{width:min(46cqw,420px);height:2px;margin-top:1.4cqw;background:linear-gradient(90deg,transparent,#d6a640,transparent);opacity:.85}
 #titleOv .tt-start{font-family:"AlfarEpic","Noto Serif TC","Songti TC","PMingLiU",serif;margin-top:8cqw;font-size:clamp(19px,3.4cqw,30px);font-weight:900;letter-spacing:.5em;text-indent:.5em;color:#fff3d1;text-shadow:0 0 14px rgba(255,200,110,.8),0 2px 10px rgba(0,0,0,.8);animation:ttBlink 1.7s ease-in-out infinite}
 @keyframes ttBlink{0%,100%{opacity:.28}50%{opacity:1}}
-#titleOv .tt-hint{font-family:"AlfarEpic","Noto Serif TC","Songti TC","PMingLiU",serif;margin-top:1.4cqw;font-size:clamp(11px,1.7cqw,14px);letter-spacing:.28em;text-indent:.28em;color:rgba(255,243,209,.55)}
+#titleOv .tt-hint{font-family:"AlfarEpic","Noto Serif TC","Songti TC","PMingLiU",serif;margin-top:1.4cqw;padding:.28em .9em;border-radius:999px;background:rgba(8,6,16,.55);font-size:clamp(11px,1.7cqw,14px);letter-spacing:.18em;color:rgba(255,248,230,.94);text-shadow:0 1px 2px rgba(0,0,0,.9)}
+#titleOv .tt-restart{display:none;margin-top:1.5cqw;padding:.4cqw 1.2cqw;border:0;background:transparent;font-family:"AlfarEpic","Noto Serif TC","Songti TC","PMingLiU",serif;font-size:clamp(14px,2.2cqw,20px);font-weight:700;letter-spacing:.28em;text-indent:.28em;color:#ffe9a8;text-shadow:0 2px 8px rgba(0,0,0,.75);cursor:pointer}
+#titleOv.has-run .tt-restart{display:block}
+#titleOv.has-run .tt-start{margin-top:5.2cqw}
 #titleOv .tt-ver{position:absolute;right:14px;bottom:10px;font-size:12px;letter-spacing:.18em;color:rgba(255,255,255,.42)}
 #titleOv.leave{animation:ttLeave 2.5s ease forwards}
 @keyframes ttLeave{0%{filter:brightness(1)}28%{filter:brightness(1.4)}100%{opacity:0;filter:brightness(1.15)}}
@@ -146,7 +149,7 @@ body.modern #cluster,body.modern #mini,body.modern #joy{visibility:hidden}
 <div class="stage">
 <canvas id="c" width="960" height="540"></canvas>
 <div id="pauseOv">暫停</div>
-<div id="titleOv" role="button" aria-label="開始遊戲"><div class="tt-main">約定之地艾爾法</div><div class="tt-rule"></div><div class="tt-start">開始遊戲</div><div class="tt-hint">按任意鍵 ・ 點擊畫面</div><div class="tt-ver"></div></div>
+<div id="titleOv" role="button" aria-label="開始遊戲"><div class="tt-main">約定之地艾爾法</div><div class="tt-rule"></div><div class="tt-start" id="ttStart">開始遊戲</div><button type="button" class="tt-restart" id="ttRestart">重新開始</button><div class="tt-hint" id="ttHint">按任意鍵 ・ 點擊畫面</div><div class="tt-ver"></div></div>
 <div id="storyOv" aria-live="polite">
  <button id="storySkip" type="button" aria-label="跳過過場">跳過過場</button>
  <div class="st-kicker">記憶　廣告公司</div>
@@ -226,6 +229,68 @@ function grantTwin(){if(twinOn)return;twinOn=true;saveTwin();if(sk)sk.twin=1;upd
 const EXPT={tank:15,boar:15,bear:25,boss:100};
 let lvlUpT=0,lvlUpS='';
 function saveExp(){try{localStorage.setItem('slashExp',expTotal)}catch(e){}}
+/* v24.46 繼續旅程：休息點存檔。經驗／武器仍走原本的 localStorage；這裡只記這趟走到哪。 */
+const CP_RANK={l1:1,l2:2,hole1:3,hole2:4,elf:5,after:6};
+const CP_AT={l1:120,l2:120,hole1:4920,hole2:6880,elf:11940,after:12480};
+const CP_NAME={l1:'第一關',l2:'恆久之森',hole1:'第一個樹洞',hole2:'第二個樹洞',elf:'精靈之森前',after:'精靈戰之後'};
+let runCp='',runScore=0,titleMode='new';
+function storySeen(){
+ try{
+  if(localStorage.getItem('slashStory')==='1')return true;
+  const played=(+localStorage.getItem('slashExp')||0)>0||localStorage.getItem('slashSword')==='1'||localStorage.getItem('slashTwin')==='1'||localStorage.getItem('slashSakura')==='1'||(+localStorage.getItem('slashBest')||0)>0;
+  if(played){localStorage.setItem('slashStory','1');return true}
+ }catch(e){}
+ return false}
+function markStory(){try{localStorage.setItem('slashStory','1')}catch(e){}}
+function loadRun(){
+ try{
+  const o=JSON.parse(localStorage.getItem('slashRun')||'null');
+  if(!o||o.v!==1||!CP_RANK[o.cp])return null;
+  o.score=Math.max(0,o.score|0);
+  return o;
+ }catch(e){return null}}
+function saveRun(cp,sc){
+ if(!CP_RANK[cp])return;
+ if(runCp&&CP_RANK[cp]<CP_RANK[runCp])return;
+ runCp=cp;runScore=Math.max(0,sc|0);
+ try{localStorage.setItem('slashRun',JSON.stringify({v:1,cp:runCp,score:runScore}))}catch(e){}}
+function clearRun(){runCp='';runScore=0;try{localStorage.removeItem('slashRun')}catch(e){}}
+function noteCp(cp){if(!CP_RANK[runCp]||CP_RANK[cp]>CP_RANK[runCp])saveRun(cp,score)}
+function beginSavedLevelOne(){markStory();saveRun('l1',0);reset()}
+function syncTitleRun(){
+ const ov=document.getElementById('titleOv'),st=document.getElementById('ttStart'),hi=document.getElementById('ttHint'),run=loadRun();
+ if(!ov||!st||!hi)return;
+ if(run){runCp=run.cp;runScore=run.score;ov.classList.add('has-run');st.textContent='繼續旅程';hi.textContent=(CP_NAME[run.cp]||'旅程')+'　・　空白鍵繼續'}
+ else{ov.classList.remove('has-run');st.textContent='開始遊戲';hi.textContent='按任意鍵 ・ 點擊畫面'}}
+function skipStoryGate(){
+ if(window.__PRO){window.__PRO.active=false;window.__PRO.ended=true}
+ document.body.classList.remove('pro');
+ if(window.__MODERN){window.__MODERN.active=false;window.__MODERN.ended=true}
+}
+function applyCheckpoint(cp,keepDeaths){
+ const d1=deaths[1]||0,d2=deaths[2]||0;
+ if(!keepDeaths){deaths[1]=0;deaths[2]=0}
+ if(!cp||cp==='l1'){reset();if(keepDeaths)deaths[1]=d1;score=0;return}
+ startL2();
+ if(keepDeaths)deaths[2]=d2;
+ score=runScore;
+ if(cp==='l2'){p.hp=100;hpLag=100;mp=100;return}
+ const x=CP_AT[cp]||120;
+ introOn=false;enterPending=false;tutOn=false;hint=0;
+ p.x=x;p.y=G;p.vx=0;p.vy=0;p.hp=100;p.inv=1.1;hpLag=100;mp=100;
+ cam=cl(p.x-380,0,W-960);
+ en=en.filter(e=>e.x>=x);
+ dropA=dropA.filter(dr=>dr.x>=x-30);
+ if(cp==='hole1'||cp==='hole2'||cp==='elf'||cp==='after')L2.rockDone=1;
+ if(cp==='elf'||cp==='after')L2.rock2Done=1;
+ if(cp==='after'){L2.elfDone=1;L2.elfTrig=1;L2.cine=0;L2.arena=0}
+ toast('回到'+CP_NAME[cp],2.2)}
+function resumeFromTitle(){const run=loadRun();if(run){runCp=run.cp;runScore=run.score}applyCheckpoint(runCp||'l1',false);if(typeof bgmResume=='function')bgmResume()}
+function retryFromCheckpoint(){
+ if(LV==2){const cp=(runCp&&runCp!=='l1')?runCp:'l2';applyCheckpoint(cp,true)}
+ else{const d=deaths[1]||0;reset();deaths[1]=d}
+}
+(function(){const run=loadRun();if(run){runCp=run.cp;runScore=run.score}})();
 function gainExp(n){const b4=plv();expTotal+=n;saveExp();const nw=plv();if(nw>b4){const UN={4:'奪取',6:twinOn?'三路雙刀・櫻花台':'櫻花台'};lvlUpS='LEVEL UP！ Lv'+nw+(UN[nw]?'　解鎖：'+UN[nw]:'');lvlUpT=2.6;if(sk){sk.fire=0;if(twinOn)sk.twin=1}updBtns()}}let birthT=0;const BIRTH_DUR=.8,BIRTH_N=30,BIRTH=[];for(let i=0;i<BIRTH_N;i++){const im=new Image();im.src='assets/lv2-sword-birth/'+String(i).padStart(2,'0')+'.png?v=birth1';BIRTH.push(im)}let birthOn=false;const birthVoice=new Audio('assets/voice/hero-04.mp3?v=birthv1');birthVoice.preload='auto';function birthVoiceBusy(){return !!(bgmOn&&birthVoice&&!birthVoice.paused&&!birthVoice.ended)}function playBirthVoice(){if(!bgmOn)return;try{birthVoice.currentTime=0}catch(e){}const pr=birthVoice.play();if(pr&&pr.catch)pr.catch(()=>{})}function stopBirthVoice(){try{birthVoice.pause();birthVoice.currentTime=0}catch(e){}}function startSwordBirth(){birthOn=true;birthT=BIRTH_DUR;lvlUpT=0;if(p){p.vx=0;p.atkT=0;p.inv=Math.max(p.inv||0,2.6)}for(const e of en){e.vx=0;e.vy=0;e.wind=0}playBirthVoice()}function drawSwordBirth(){const u=birthT>0?Math.max(0,Math.min(1,1-birthT/BIRTH_DUR)):1,i=Math.min(BIRTH_N-1,(u*BIRTH_N)|0),im=BIRTH[i];if(!im||!im.complete||!im.naturalWidth){ninja(p,performance.now());return}const sc=106/288,w=274*sc,h=346*sc,aura=Math.max(0,Math.min(1,(u-.12)/.28)),pulse=.78+.22*Math.sin(performance.now()/65);const cx=p.x+p.face*4,cy=p.y-54;if(aura>0){X.save();X.globalCompositeOperation='lighter';const g=X.createRadialGradient(cx,cy,6,cx,cy,86+18*aura);g.addColorStop(0,'rgba(255,70,50,'+(0.78*aura*pulse)+')');g.addColorStop(.38,'rgba(255,28,32,'+(0.48*aura)+')');g.addColorStop(1,'rgba(140,0,10,0)');X.fillStyle=g;X.beginPath();X.ellipse(cx,cy,52+22*aura,78+14*aura,0,0,TAU);X.fill();X.restore()}X.save();X.translate(p.x,p.y);X.scale(p.face,1);X.drawImage(im,-56*sc,-339*sc,w,h);X.restore();if(aura>0){X.save();X.globalCompositeOperation='lighter';X.globalAlpha=.62*aura*pulse;const g2=X.createRadialGradient(cx,cy-6,2,cx,cy,64);g2.addColorStop(0,'rgba(255,150,110,.95)');g2.addColorStop(.4,'rgba(255,48,42,.62)');g2.addColorStop(1,'rgba(200,0,16,0)');X.fillStyle=g2;X.beginPath();X.ellipse(cx,cy,34,70,0,0,TAU);X.fill();X.restore()}}
 /* ===== v24.17 死亡難度（只存記憶體，重整頁面歸零；通關後該關歸零） =====
    同關每死亡 1 次：敵 HP 與攻擊 ×(1+.12n)、玩家對敵傷害 ÷(1+.12n)，n 以 5 封頂（+60%）。 */
@@ -712,7 +777,7 @@ for(const b of prj){if(b.t=='twin'){(b.tr=b.tr||[]).unshift({x:b.x,y:b.y,s:Math.
  wvs=wvs.filter(w=>w.l>0);
  cam+=(cl(p.x-380+p.face*60,0,W-960)-cam)*Math.min(1,d*6);
  if(LV==2)L2upd(d);
- if(LV==1&&!en.length){if(!bossOn){bossOn=true;const _be=mkE(2920,'boss',99);_be.intro=1.25;en.push(_be);toast('鬼王現身！',2.4);sh=14;hs=.1;bossMusic(true)}else if(state=='play'){if(p.hp>=100&&!sakura){sakura=true;sakJust=true;try{localStorage.setItem('slashSakura','1')}catch(e){}updBtns()}deaths[1]=0;state='clear1';bossMusic(false)/* v24.17：通關後本關死亡計數歸零 */}}
+ if(LV==1&&!en.length){if(!bossOn){bossOn=true;const _be=mkE(2920,'boss',99);_be.intro=1.25;en.push(_be);toast('鬼王現身！',2.4);sh=14;hs=.1;bossMusic(true)}else if(state=='play'){if(p.hp>=100&&!sakura){sakura=true;sakJust=true;try{localStorage.setItem('slashSakura','1')}catch(e){}updBtns()}deaths[1]=0;state='clear1';saveRun('l2',score);bossMusic(false)/* v24.17：通關後本關死亡計數歸零 */}}
 }
 function fx(d){fx2(d);
  for(const a of pt){a.l-=d;a.vy+=900*d;a.x+=a.vx*d;a.y+=a.vy*d}
@@ -955,7 +1020,7 @@ function profBotY(q,x){const v=profImgY(q,x,'bot');if(v<0)return null;const M=PL
 /* v24.6 對話劇定案（2026-12-21 Xiao）：精靈頭上氣泡／主角下方話框輪替，四句講完才跳下開打 */
 const L2DLG=[{who:'elf',face:'ask',tx:'沒看過的人類，你..是誰！',dur:2.4},{who:'hero',tx:'……我沒有義務告訴你。',dur:2.2},{who:'elf',face:'cold',tx:'這裡不是你能來的地方。不管你是誰，闖入恆久之森的人，只有死路一條。',dur:4.4},{who:'hero',tx:'我不會那麼容易死。要打，就來。',dur:2.4}];
 function L2reset(lv2){L2.cine=0;L2.arena=0;L2.elfTrig=0;L2.elfDone=0;L2.dlg=0;L2.dlgT=0;L2.leap=null;L2.fall=null;L2.landFx=0;L2.rockDone=0;L2.rockT=-1;L2.rockN=0;L2.rocks=[];L2.zones=[];L2.gust=[];L2.iceW=[];L2.clu=[];L2.leafT=0;L2.shA=0;L2.shX=12170;L2.rock2Done=0;L2.rock2T=-1;L2.rock2N=0;L2.traps=TRAPX.map(x=>({x:x,st:0,t:0,hit:0}));/* v24.18：暗罩中心/落石區2/陷阱初始化 */L2._shT=0;L2.init=lv2?1:0}
-function startL2(){reset(2);dropA.push({k:'healB',x:5025,y:G,t:0});dropA.push({k:'healB',x:7000,y:G,t:0})/* v24.18：第二樹洞補給（x≈7000） */}
+function startL2(){reset(2);dropA.push({k:'healB',x:5025,y:G,t:0});dropA.push({k:'healB',x:7000,y:G,t:0});saveRun('l2',score)/* v24.18：第二樹洞補給（x≈7000） */}
 /* 本機版：鬼王打完後先播廣告公司記憶，再進恆久之森。序章完全不動。 */
 const OFFICE_LINES=[
  {scene:'鬼王倒下之後',who:'',tx:'戰場忽然安靜下來。魏玄朗按住發燙的胸口，眼前的夜色裂開一道縫。'},
@@ -996,7 +1061,7 @@ function storyEnd(){
  storyOn=false;
  const ov=document.getElementById('storyOv');
  if(ov)ov.classList.remove('on');
- reset();
+ beginSavedLevelOne();
 }
 function L2HB(e){
  if(e.t=='mush')return[8,35];if(e.t=='bat')return[22,66];
@@ -1331,7 +1396,8 @@ function L2upd(d){
  }
  /* v24.6：踏台改由主物理的剖面著地互動統一處理（upd 內 v24.6 段），v24.4 平面踏台移除 */
  /* 過關：精靈退場後走到光柱空地 */
- if(L2.elfDone&&p.x>=12700&&state=='play')/* v24.18：光柱結算移末端 */{state='win';deaths[2]=0}/* v24.17：通關後本關死亡計數歸零 */
+ if(LV==2&&state=='play'&&p){if(L2.elfDone)noteCp('after');else if(p.x>=11940)noteCp('elf');else if(p.x>=7000)noteCp('hole2');else if(p.x>=5025)noteCp('hole1')}
+ if(L2.elfDone&&p.x>=12700&&state=='play')/* v24.18：光柱結算移末端 */{state='win';deaths[2]=0;clearRun()}/* v24.17：通關後本關死亡計數歸零 */
 }
 /* ---------- 繪製 ---------- */
 function L2TreeSX(){
@@ -1972,7 +2038,7 @@ function draw(){
   if(!settled){settled=true;if(score>best){best=score;try{localStorage.setItem('slashBest',best)}catch(e){}}}
   const mm=(elap/60)|0,ss=(''+((elap|0)%60)).padStart(2,'0');
   X.fillText('分數 '+score+'　｜　用時 '+mm+':'+ss+(w?'　｜　剩餘 HP '+Math.round(p.hp):''),480,330);
-  if(state=='clear1'){X.fillText('第一關過關！',480,362);X.fillText('按 P 鍵：前往恆久之森',480,394)}else{X.fillText('最佳紀錄 '+best+'　｜　點一下畫面重新開始',480,362);if(sakJust){X.fillStyle='#ffb7e2';X.fillText('✿ 特殊技能解鎖：櫻花之盾（下一局起可用）',480,396)}}
+  if(state=='clear1'){X.fillText('第一關過關！',480,362);X.fillText('按 P 鍵：前往恆久之森',480,394)}else if(state=='lose'){X.fillText(LV==2&&runCp&&runCp!=='l1'&&runCp!=='l2'?'點一下，回到'+CP_NAME[runCp]:'點一下畫面重新開始',480,362)}else{X.fillText('最佳紀錄 '+best+'　｜　點一下畫面重新開始',480,362);if(sakJust){X.fillStyle='#ffb7e2';X.fillText('✿ 特殊技能解鎖：櫻花之盾（下一局起可用）',480,396)}}
  }
  leaveSync();/* v24.35：離開遊戲鈕顯示同步（過關結算） */
 }
@@ -2049,8 +2115,9 @@ function titleTick(d){
  const ov=document.getElementById('titleOv');if(ov&&ov.style.display=='none')ov.style.display='flex';/* bootGate 保底曾隱藏覆蓋、__PRO 之後載到時復原 */
  drawTitle(now);
 }
-function startGame(){
+function startGame(mode){
  if(!titleOn||titlePhase!='wait')return;
+ titleMode=mode||(loadRun()?'continue':'new');
  titlePhase='leave';titleLeaveT0=performance.now();titleLeaveDur=2500;
  for(const k in keys)delete keys[k];q.atk=0;q.jump=0;/* 清標題期間累積的輸入，避免開場誤觸跳/攻擊 */
  /* 標題曲：必須在手勢呼叫棧內 play()（瀏覽器手勢規則）。缺檔（error 已標記）或 play() 被拒→靜默，
@@ -2070,6 +2137,8 @@ function finishStart(){
  document.body.classList.remove('title');
  const ov=document.getElementById('titleOv');if(ov)ov.style.display='none';
  for(const k in keys)delete keys[k];q.atk=0;q.jump=0;
+ if(titleMode==='continue'&&loadRun()){skipStoryGate();resumeFromTitle()}
+ else if(storySeen()){skipStoryGate();beginSavedLevelOne();if(typeof bgmResume=='function')bgmResume()}
  /* 標題曲 1.2 秒淡出後暫停（比照 bossMusic 淡換節奏）；序章 BGM 由 PRO.frame 的 proAudioSync 接手起播——近似交叉淡化 */
  if(titleBgm&&!titleBgm.paused){
   if(titleFadeT)clearInterval(titleFadeT);
@@ -2078,7 +2147,8 @@ function finishStart(){
    if(s>=N){clearInterval(titleFadeT);titleFadeT=null;try{titleBgm.pause()}catch(e){}}},50);
  }
 }
-document.getElementById('titleOv').addEventListener('pointerdown',()=>{startGame()});/* 不 stopPropagation：window 上的手勢監聽（bgmStart/proWanted/firstTouch 全螢幕/musRetry）要照常收到同一個手勢 */
+document.getElementById('titleOv').addEventListener('pointerdown',e=>{if(e.target&&e.target.id==='ttRestart'){e.preventDefault();e.stopPropagation();clearRun();syncTitleRun();startGame('new');return}startGame(loadRun()?'continue':'new')});/* 不 stopPropagation：window 上的手勢監聽（bgmStart/proWanted/firstTouch 全螢幕/musRetry）要照常收到同一個手勢 */
+syncTitleRun();
 
 /* v23.8 開場 boot gate：序章模組（後置 script）執行前，主迴圈只准畫載入畫面、不准畫主遊戲 */
 function bootDraw(){X.fillStyle='#07070f';X.fillRect(0,0,960,540);X.fillStyle='rgba(205,205,225,.6)';X.font='16px sans-serif';X.textAlign='center';X.fillText('載入中…',480,284)}
@@ -2094,7 +2164,7 @@ function tryDash(dr){if(paused||state!='play'||dashT>0||dashCd>0||p.twT>0||p.fla
 addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
- if(window.__MODERN&&window.__MODERN.active){if(k=='escape'){window.__MODERN.skip();return}if(k==' '||k=='enter'){window.__MODERN.advance();return}keys[k]=true;return}if(storyOn){if(k=='escape'){storyEnd();return}if(k==' '||k=='enter'||k=='p'){storyAdvance();return}return}if(titleOn){startGame();return}if(k=='escape'){if(!e.repeat)togPause();return}if(k=='p'){if(state=='clear1'){setPaused(false);startL2()}return}/* v24.35：P 只剩「過關待進（clear1）按 P 往下一關」一個功能，其餘時刻（遊玩中／敗北／第二關結算／序章）完全無作用——拔除 v24.17 的 P 重開，避免誤按整趟重來；暫停維持 Esc 專用 */
+ if(window.__MODERN&&window.__MODERN.active){if(k=='escape'){window.__MODERN.skip();return}if(k==' '||k=='enter'){window.__MODERN.advance();return}keys[k]=true;return}if(storyOn){if(k=='escape'){storyEnd();return}if(k==' '||k=='enter'||k=='p'){storyAdvance();return}return}if(titleOn){startGame(loadRun()?'continue':'new');return}if(k=='escape'){if(!e.repeat)togPause();return}if(k=='p'){if(state=='clear1'){setPaused(false);startL2()}return}/* v24.35：P 只剩「過關待進（clear1）按 P 往下一關」一個功能，其餘時刻（遊玩中／敗北／第二關結算／序章）完全無作用——拔除 v24.17 的 P 重開，避免誤按整趟重來；暫停維持 Esc 專用 */
  if(e.repeat){keys[k]=true;return}
  keys[k]=true;
  const dk=(k=='arrowright'||k=='d')?1:(k=='arrowleft'||k=='a')?-1:0;
@@ -2108,7 +2178,8 @@ addEventListener('keyup',e=>{const k2=e.key.toLowerCase();keys[k2]=false;if(k2==
 /* ===== v24.35 離開遊戲（Xiao 2026-12-25 指示） =====
    暫停選單與過關結算畫面（clear1／win）各一顆「離開遊戲」鈕，點了回標題畫面。
    回標題＝重載回冷啟動標題（與 boot 失敗保底同路徑）；localStorage 存檔（最佳分數／櫻花盾／EXP）不動、不重置。 */
-function backToTitle(){location.reload()}
+function backToTitle(){if(state=='clear1')saveRun('l2',score);else if(runCp)saveRun(runCp,runScore);location.reload()}
+addEventListener('pagehide',()=>{if(titleOn)return;if(state=='win')return;if(state=='clear1')saveRun('l2',score);else if(runCp)saveRun(runCp,runScore)});
 let _lvSh=null;
 function leaveSync(){const b=document.getElementById('leaveBtn');if(!b)return;const s2=!!(paused||state=='clear1'||state=='win');if(s2===_lvSh)return;_lvSh=s2;document.body.classList.toggle('show-leave',s2);if(s2)b.style.top=paused?'calc(50% + 100px)':'76%'}
 function setPaused(v){paused=v;document.getElementById('pauseOv').classList.toggle('on',v);document.getElementById('pauseBtn').textContent=v?'▶':'❚❚';if(v){bgm.pause();bossBgm.pause();l2Bgm.pause();elfBgm.pause();sfxChargeStop();traceSfxStop()}else bgmResume();leaveSync()}
@@ -2240,8 +2311,8 @@ function joyEnd(e){
 joyEl.addEventListener('pointerdown',e=>{e.preventDefault();if(joy.id!==null)return;joy.id=e.pointerId;try{joyEl.setPointerCapture(e.pointerId)}catch(_){}joySet(e)});
 joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joySet(e)});
 joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
-C.addEventListener('pointerdown',e=>{if(storyOn)return;if(state!='play'&&!paused){if(state=='clear1'){if(e.pointerType=='mouse')return;startL2()}else if(LV==2)reset(2);else reset()}});/* v24.35：clear1 點按只認觸控／筆（手機無 P 鍵），滑鼠在過關畫面只認 P 鍵；敗北／第二關結算點按重進維持原行為 */
-if(new URLSearchParams(location.search).has('debug'))window.__S={state:()=>({x:Math.round(p.x),y:Math.round(p.y),hp:p.hp,score,state,sk:{...sk},prj:prj.length,dropA:dropA.map(dr=>dr.k),en:en.map(e=>({t:e.t,x:Math.round(e.x),hp:e.hp})),bossOn,shOn,sakura:sakura?1:0,sakOn:sakOn?1:0,sakP:sakPetals,sakCov:sakOn?((sakCov().front?'F':'')+(sakCov().back?'B':'')+(sakCov().top?'T':'')):'',sakLast,sakF:Math.round(Math.max(sakDirF.front,sakDirF.back,sakDirF.top)*100)/100,sakCast:Math.round(sakCast*100)/100,sakS3:sakS3OK?1:0,sakGif:sakGifOK?1:0,sakFr:sakGifFr.front+'/'+sakGifFr.back+'/'+sakGifFr.top,best,combo,wm,exp:expTotal,plv:plv(),deaths:{...deaths},diff:Math.round(diffMul()*100)/100,chain,zmT:Math.round(zmT*100)/100,twT:Math.round(p.twT*100)/100,mp:Math.round(mp*10)/10,mpF:Math.round(mpFlash*100)/100,chg:chgT<0?0:Math.round(chgT*100)/100,dash:Math.round(dashT*100)/100,dashCd:Math.round(dashCd*100)/100,gh:ghostA.length,airD:airDash?1:0,tier:chgT>=0?(chgT<.35?1:chgT<1.1?2:3):(p.twTier||0),twTier:p.twTier||0,prjD:prj.map(b=>({t:b.t,sc:b.sc||1,dmg:b.dmg||(b.t=='fire'?16:b.t=='wave'?20:14),back:b.back?1:0})),wave:prj.filter(b=>b.t=='wave').length,elap:Math.round(elap),perf:{avgDt:Math.round(avgDt*100)/100,lowFx}}),give:k=>{sk[k]=1;updBtns()},sakuraGive:()=>{sakura=true;updBtns()},sakSet:(n)=>{sakPetals=Math.max(0,Math.min(7,n|0));if(sakPetals>0){sakOn=true;sakCast=0}else sakOn=false},/* v24.21 驗證用：直接設瓣數（>0 順帶開盾） */setMp:v=>{mp=Math.max(0,Math.min(100,v))},setPos:(x,y)=>{p.x=x;p.vx=0;if(y!=null){p.y=y;p.vy=0}},weaken:(t,hp)=>{for(const e of en)if(e.t==t)e.hp=hp},clearField:()=>{en.length=0},spawn:(x,t,hp,frz)=>{const e=mkE(x,t,900+en.length);if(hp)e.hp=hp;if(frz)e.hurt=999;en.push(e)},setFace:d=>{p.face=d}};
+C.addEventListener('pointerdown',e=>{if(storyOn)return;if(state!='play'&&!paused){if(state=='clear1'){if(e.pointerType=='mouse')return;startL2()}else if(state=='lose')retryFromCheckpoint();else if(LV==2){startL2()}else reset()}});/* v24.35：clear1 點按只認觸控／筆（手機無 P 鍵），滑鼠在過關畫面只認 P 鍵；敗北／第二關結算點按重進維持原行為 */
+if(new URLSearchParams(location.search).has('debug'))window.__S={state:()=>({x:Math.round(p.x),y:Math.round(p.y),hp:p.hp,score,state,sk:{...sk},prj:prj.length,dropA:dropA.map(dr=>dr.k),en:en.map(e=>({t:e.t,x:Math.round(e.x),hp:e.hp})),bossOn,shOn,sakura:sakura?1:0,sakOn:sakOn?1:0,sakP:sakPetals,sakCov:sakOn?((sakCov().front?'F':'')+(sakCov().back?'B':'')+(sakCov().top?'T':'')):'',sakLast,sakF:Math.round(Math.max(sakDirF.front,sakDirF.back,sakDirF.top)*100)/100,sakCast:Math.round(sakCast*100)/100,sakS3:sakS3OK?1:0,sakGif:sakGifOK?1:0,sakFr:sakGifFr.front+'/'+sakGifFr.back+'/'+sakGifFr.top,best,combo,wm,lv:LV,run:runCp,exp:expTotal,plv:plv(),deaths:{...deaths},diff:Math.round(diffMul()*100)/100,chain,zmT:Math.round(zmT*100)/100,twT:Math.round(p.twT*100)/100,mp:Math.round(mp*10)/10,mpF:Math.round(mpFlash*100)/100,chg:chgT<0?0:Math.round(chgT*100)/100,dash:Math.round(dashT*100)/100,dashCd:Math.round(dashCd*100)/100,gh:ghostA.length,airD:airDash?1:0,tier:chgT>=0?(chgT<.35?1:chgT<1.1?2:3):(p.twTier||0),twTier:p.twTier||0,prjD:prj.map(b=>({t:b.t,sc:b.sc||1,dmg:b.dmg||(b.t=='fire'?16:b.t=='wave'?20:14),back:b.back?1:0})),wave:prj.filter(b=>b.t=='wave').length,elap:Math.round(elap),perf:{avgDt:Math.round(avgDt*100)/100,lowFx}}),give:k=>{sk[k]=1;updBtns()},sakuraGive:()=>{sakura=true;updBtns()},sakSet:(n)=>{sakPetals=Math.max(0,Math.min(7,n|0));if(sakPetals>0){sakOn=true;sakCast=0}else sakOn=false},/* v24.21 驗證用：直接設瓣數（>0 順帶開盾） */setMp:v=>{mp=Math.max(0,Math.min(100,v))},setPos:(x,y)=>{p.x=x;p.vx=0;if(y!=null){p.y=y;p.vy=0}},die:()=>{if(p){p.hp=0;if(state!='lose'){deaths[LV]=(deaths[LV]||0)+1;state='lose'}}},weaken:(t,hp)=>{for(const e of en)if(e.t==t)e.hp=hp},clearField:()=>{en.length=0},spawn:(x,t,hp,frz)=>{const e=mkE(x,t,900+en.length);if(hp)e.hp=hp;if(frz)e.hurt=999;en.push(e)},setFace:d=>{p.face=d}};
 if(new URLSearchParams(location.search).has('debug'))window.__M=()=>({bossMode,bgmV:Math.round(bgm.volume*100)/100,bossV:Math.round(bossBgm.volume*100)/100,bgmP:!bgm.paused,bossP:!bossBgm.paused,bgmOn,bgmWanted,paused,sfxC:!sfxCharge.paused,sfxCT:Math.round(sfxCharge.currentTime*100)/100,sfxTN,sfxElfN,sfxCV:Math.round(sfxCharge.volume*100)/100,sfxTV:Math.round(sfxThrow.volume*100)/100});
 
 (function(){
@@ -3576,6 +3647,6 @@ PRO.state=function(){return {active:PRO.active,gate:artGateOpen()?1:0,artSet:(KI
   },150);
 }catch(e){}})();
 </script>
-<script src="modern-interlude.js?v=scale2"></script>
+<script src="modern-interlude.js?v=save1"></script>
 </body>
 </html>
