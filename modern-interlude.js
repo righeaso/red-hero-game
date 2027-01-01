@@ -539,10 +539,17 @@
   }
 
   function walkImage(frames, idle, walkDist, cycle) {
-    if (!frames || !frames.every(ready)) return idle;
+    if (!frames || !frames.length) return idle;
     const step = cycle / frames.length;
     const i = Math.floor(walkDist / step) % frames.length;
-    return frames[i];
+    if (ready(frames[i])) return frames[i];
+    for (let k = 1; k < frames.length; k++) {
+      const ahead = frames[(i + k) % frames.length];
+      const back = frames[(i - k + frames.length) % frames.length];
+      if (ready(ahead)) return ahead;
+      if (ready(back)) return back;
+    }
+    return idle;
   }
 
   function drawCharacter(im, x, h, face, moving, walkDist, frames, cycle) {
