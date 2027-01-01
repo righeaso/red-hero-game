@@ -520,28 +520,124 @@
     return im && im.complete && im.naturalWidth;
   }
 
-  // 背景放大，門、座位、窗戶才跟得上角色身高。角色尺寸不動，腳仍踩在 GROUND。
-  const BG_FLOOR = 508;
-  const OFFICE_SCALE = 1.32;
-  const STREET_SCALE = 1.45;
+  // 背景拉遠：場景退到角色後方，門、桌、垃圾桶都比前景人物小。角色尺寸與腳底 GROUND 不動。
+  const FAR_H = 418;
+  const OFFICE_CARPET_Y = 506;
+  const STREET_ROAD_BAND = 108;
+  let farLayer = null;
 
-  function drawBg(im, scale) {
+  function camRatio() {
+    const span = Math.max(1, MOD.worldW - 960);
+    return Math.max(0, Math.min(1, MOD.cam / span));
+  }
+
+  function layerCanvas() {
+    if (!farLayer) {
+      farLayer = document.createElement("canvas");
+      farLayer.width = 960;
+      farLayer.height = 540;
+    }
+    return farLayer;
+  }
+
+  function drawHorizon(y) {
+    const horizon = ctx.createLinearGradient(0, y - 18, 0, y + 16);
+    horizon.addColorStop(0, "rgba(0,0,0,0)");
+    horizon.addColorStop(0.48, "rgba(0,0,0,0.32)");
+    horizon.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = horizon;
+    ctx.fillRect(0, y - 18, 960, 34);
+  }
+
+  function continueGround(horizonY, band, widenAmt) {
+    const layer = layerCanvas();
+    const lctx = layer.getContext("2d");
+    lctx.drawImage(canvas, 0, 0);
+    const srcTop = Math.max(0, horizonY - band);
+    const join = horizonY - 8;
+    const destH = 540 - join;
+    ctx.imageSmoothingEnabled = true;
+    for (let row = 0; row < destH; row++) {
+      const u = row / Math.max(1, destH - 1);
+      const srcY = srcTop + (0.38 + 0.62 * u) * Math.max(1, band - 1);
+      const widen = 1 + widenAmt * u;
+      const dw = 960 * widen;
+      const dx = (960 - dw) / 2;
+      const fade = row < 16 ? row / 16 : 1;
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.drawImage(layer, 0, srcY, 960, 1, dx, join + row, dw, 1.2);
+      ctx.restore();
+    }
+  }
+
+  function drawFarBg(im, kind) {
     if (!ready(im)) {
       ctx.fillStyle = "#0b1020";
       ctx.fillRect(0, 0, 960, 540);
       return;
     }
-    const s = scale || 1;
-    const bw = im.naturalWidth * s;
-    const bh = im.naturalHeight * s;
+    const scale = FAR_H / im.naturalHeight;
+    const bw = im.naturalWidth * scale;
+    const t = camRatio();
     const maxScroll = Math.max(0, bw - 960);
-    const span = Math.max(1, MOD.worldW - 960);
-    const x = -maxScroll * Math.max(0, Math.min(1, MOD.cam / span));
-    const y = GROUND - BG_FLOOR * s;
+    const x = -maxScroll * t;
     ctx.fillStyle = "#07080e";
     ctx.fillRect(0, 0, 960, 540);
     ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(im, x, 0, bw, FAR_H);
+
+    if (kind === "office") {
+      const srcH = Math.max(1, im.naturalHeight - OFFICE_CARPET_Y);
+      const tileScale = Math.max(0.96, scale * 1.22);
+      const tw = im.naturalWidth * tileScale;
+      const th = Math.max(8, srcH * tileScale);
+      const fgTop = FAR_H - 4;
+      const carpetScroll = Math.max(0, tw - 960);
+      let cx = -carpetScroll * t;
+      let cy = fgTop;
+      let flip = false;
+      while (cy < 540) {
+        ctx.save();
+        if (flip) {
+          ctx.translate(0, cy + th);
+          ctx.scale(1, -1);
+          ctx.drawImage(im, 0, OFFICE_CARPET_Y, im.naturalWidth, srcH, cx, 0, tw, th);
+          if (cx > -tw + 1) ctx.drawImage(im, 0, OFFICE_CARPET_Y, im.naturalWidth, srcH, cx - tw, 0, tw, th);
+        } else {
+          ctx.drawImage(im, 0, OFFICE_CARPET_Y, im.naturalWidth, srcH, cx, cy, tw, th);
+          if (cx > -tw + 1) ctx.drawImage(im, 0, OFFICE_CARPET_Y, im.naturalWidth, srcH, cx - tw, cy, tw, th);
+        }
+        ctx.restore();
+        cy += th;
+        flip = !flip;
+      }
+    } else {
+      continueGround(FAR_H, STREET_ROAD_BAND, 0.1);
+    }
+    drawHorizon(FAR_H - 2);
+  }
+
+  function drawStillFar(im, floorFrac) {
+    if (!ready(im)) {
+      ctx.fillStyle = "#05060c";
+      ctx.fillRect(0, 0, 960, 540);
+      return;
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.save();
+    ctx.filter = "blur(16px) brightness(0.4)";
+    ctx.drawImage(im, -28, -18, 1016, 576);
+    ctx.restore();
+
+    const scale = 0.88;
+    const bw = 960 * scale;
+    const bh = 540 * scale;
+    const x = (960 - bw) / 2;
+    const y = 6;
     ctx.drawImage(im, x, y, bw, bh);
+    continueGround(y + bh, Math.max(18, Math.round(bh * (1 - floorFrac))), 0.04);
+    drawHorizon(y + bh - 2);
   }
 
   function drawSprite(im, x, h, face) {
@@ -679,7 +775,7 @@
   }
 
   function drawOffice() {
-    drawBg(ART.office, OFFICE_SCALE);
+    drawFarBg(ART.office, "office");
     ctx.fillStyle = "rgba(255,255,255,.62)";
     ctx.font = "600 16px 'Microsoft JhengHei', sans-serif";
     ctx.textAlign = "left";
@@ -700,7 +796,7 @@
   }
 
   function drawStreet() {
-    drawBg(ART.street, STREET_SCALE);
+    drawFarBg(ART.street, "street");
     const lampDie = MOD.phase === "threshold" ? Math.min(1, MOD.t / 1.4) : 0;
     if (lampDie > 0) {
       ctx.fillStyle = "rgba(0,0,0," + lampDie * 0.45 + ")";
@@ -733,8 +829,7 @@
       ctx.fillRect(0, 0, 960, 540);
       return;
     }
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(im, 0, 0, 960, 540);
+    drawStillFar(im, 0.78);
   }
 
   function drawSleepDesk() {
@@ -744,8 +839,7 @@
       ctx.fillRect(0, 0, 960, 540);
       return;
     }
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(im, 0, 0, 960, 540);
+    drawStillFar(im, 0.8);
     ctx.fillStyle = "rgba(255,255,255,.62)";
     ctx.font = "600 16px 'Microsoft JhengHei', sans-serif";
     ctx.textAlign = "left";
