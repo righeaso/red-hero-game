@@ -234,13 +234,6 @@ const CP_RANK={l1:1,l2:2,hole1:3,hole2:4,elf:5,after:6};
 const CP_AT={l1:120,l2:120,hole1:4920,hole2:6880,elf:11940,after:12480};
 const CP_NAME={l1:'第一關',l2:'恆久之森',hole1:'第一個樹洞',hole2:'第二個樹洞',elf:'精靈之森前',after:'精靈戰之後'};
 let runCp='',runScore=0,titleMode='new';
-function storySeen(){
- try{
-  if(localStorage.getItem('slashStory')==='1')return true;
-  const played=(+localStorage.getItem('slashExp')||0)>0||localStorage.getItem('slashSword')==='1'||localStorage.getItem('slashTwin')==='1'||localStorage.getItem('slashSakura')==='1'||(+localStorage.getItem('slashBest')||0)>0;
-  if(played){localStorage.setItem('slashStory','1');return true}
- }catch(e){}
- return false}
 function markStory(){try{localStorage.setItem('slashStory','1')}catch(e){}}
 function loadRun(){
  try{
@@ -2138,7 +2131,6 @@ function finishStart(){
  const ov=document.getElementById('titleOv');if(ov)ov.style.display='none';
  for(const k in keys)delete keys[k];q.atk=0;q.jump=0;
  if(titleMode==='continue'&&loadRun()){skipStoryGate();resumeFromTitle()}
- else if(storySeen()){skipStoryGate();beginSavedLevelOne();if(typeof bgmResume=='function')bgmResume()}
  /* 標題曲 1.2 秒淡出後暫停（比照 bossMusic 淡換節奏）；序章 BGM 由 PRO.frame 的 proAudioSync 接手起播——近似交叉淡化 */
  if(titleBgm&&!titleBgm.paused){
   if(titleFadeT)clearInterval(titleFadeT);
