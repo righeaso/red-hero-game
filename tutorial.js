@@ -41,6 +41,9 @@
     knightRide: loadImg("assets/knight-ride.png?v=tut4"),
     dismount: loadSet(["knight-dismount-1.png", "knight-dismount-2.png"]),
     knightSlash: loadSet(["knight-slash-1.png", "knight-slash-2.png"]),
+    dismountSeq: [1, 2, 3, 4, 5, 6].map(i => loadImg("assets/knight-dismount-seq-" + i + ".png?v=tut7")),
+    sheatheSeq: [1, 2, 3, 4, 5].map(i => loadImg("assets/knight-sheathe-seq-" + i + ".png?v=tut7")),
+    mountSeq: [1, 2, 3, 4, 5, 6].map(i => loadImg("assets/knight-mount-seq-" + i + ".png?v=tut7")),
     horseTurn: loadSet(["horse-turn-1.png", "horse-turn-2.png", "horse-turn-3.png"]),
     oldmanWalk: loadSet(["oldman-walk-1.png", "oldman-walk-2.png", "oldman-walk-3.png", "oldman-walk-4.png"]),
     wolfDead: loadImg("assets/wolf-dead.png?v=tut4"),
@@ -371,7 +374,7 @@
           T.rideInD = (T.rideInD || 0) + 470 * dt;
           if (T.horseX >= T.px - 350) { T.horseX = T.px - 350; k.state = "leap"; k.t = 0; if (!T.narr1) { T.narr1 = true; startDlg(NARR1); } }
         } else if (k.state === "leap") {
-          if (k.t > 0.38) { k.state = "slash1"; k.t = 0; }
+          if (k.t > 0.62) { k.state = "slash1"; k.t = 0; }
         } else if (k.state === "slash1") {
           if (k.t > 0.16) {
             w.dead = true; w.deadT = 0; T.slashDone = true; T.flashA = 0.5;
@@ -1022,8 +1025,16 @@
         shadow(hx, GROUND - 1, 105);
       }
     } else if (k.state === "leap") {
-      drawGroundIm(ART.dismount[1], hx + 26, 368, false);
-      shadow(hx, GROUND - 1, 105);
+      /* 下馬改用 Xiao 的 6 格精靈圖逐格播（複合圖以馬身高 250 等比縮放、貼地、馬身錨 0.48） */
+      const fim = ART.dismountSeq[Math.min(5, Math.floor(k.t / 0.62 * 6))];
+      if (ready(fim)) {
+        const S = 250 / 624, w = fim.naturalWidth * S, h = fim.naturalHeight * S;
+        shadow(hx, GROUND - 1, 105);
+        ctx.drawImage(fim, hx - w * 0.48, GROUND - h, w, h);
+      } else {
+        drawGroundIm(ART.dismount[1], hx + 26, 368, false);
+        shadow(hx, GROUND - 1, 105);
+      }
     } else if (k.state === "slash1") {
       drawGroundIm(ART.knightSlash[0], hx, 287, false);
       shadow(hx, GROUND - 1, 105);
@@ -1035,7 +1046,20 @@
       drawKnightStand(T.knightX - T.cam, ART.knightDown, true); // 朝右下看倒地的玄郎
     } else if (k.state === "sheathe") {
       drawHorseStand(hx, true);
-      drawKnightStand(T.knightX - T.cam, ART.knightSheathe, false);
+      /* 收劍改用 Xiao 的 5 格精靈圖逐格播，以頭部中心為錨避免身體左右跳 */
+      const SANCH = [0.483, 0.550, 0.550, 0.547, 0.490];
+      const fi = Math.min(4, Math.floor(k.t / 1.0 * 5));
+      const fim = ART.sheatheSeq[fi];
+      if (ready(fim)) {
+        const KH = 224, w = KH * fim.naturalWidth / fim.naturalHeight;
+        const kx = T.knightX - T.cam;
+        ctx.save();
+        ctx.translate(kx, GROUND);
+        ctx.fillStyle = "rgba(0,0,0,.3)";
+        ctx.beginPath(); ctx.ellipse(0, -1, 30, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.drawImage(fim, -w * SANCH[fi], -KH, w, KH);
+        ctx.restore();
+      } else drawKnightStand(T.knightX - T.cam, ART.knightSheathe, false);
     } else if (k.state === "turn") {
       const idx = Math.min(2, Math.floor(k.t / 0.3));
       const im = ART.horseTurn[idx];
@@ -1046,12 +1070,20 @@
       } else drawHorseStand(hx, true);
       drawKnightStand(T.knightX - T.cam, ART.knight, false);
     } else if (k.state === "mount") {
-      const im = ART.knightMount;
-      if (ready(im)) {
-        const h = 252, w = h * im.naturalWidth / im.naturalHeight;
+      /* 上馬改用 Xiao 的 6 格精靈圖逐格播（複合圖以馬身高 250 等比縮放、貼地、馬身錨 0.42） */
+      const fim = ART.mountSeq[Math.min(5, Math.floor(k.t / 0.7 * 6))];
+      if (ready(fim)) {
+        const S = 250 / 658, w = fim.naturalWidth * S, h = fim.naturalHeight * S;
         shadow(hx, GROUND - 1, 100);
-        ctx.drawImage(im, hx - w / 2, GROUND - h, w, h);
-      } else drawHorseStand(hx, false);
+        ctx.drawImage(fim, hx - w * 0.42, GROUND - h, w, h);
+      } else {
+        const im = ART.knightMount;
+        if (ready(im)) {
+          const h = 252, w = h * im.naturalWidth / im.naturalHeight;
+          shadow(hx, GROUND - 1, 100);
+          ctx.drawImage(im, hx - w / 2, GROUND - h, w, h);
+        } else drawHorseStand(hx, false);
+      }
     } else if (k.state === "ride") {
       const im = ART.knightRide;
       const x = k.x - T.cam;
