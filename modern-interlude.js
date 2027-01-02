@@ -67,7 +67,7 @@
   const GIRL_CYCLE = 23;
   const BOSS_CYCLE = 35;
 
-  const GROUND = 421; // 2027-01-02 Xiao 參考圖定案：腳底站在照片地板上（原 508 太貼底、像站在前景地毯）
+  const GROUND = 534; // 2027-01-02 Xiao 定案：520 還要再往下，貼近畫面下緣
   const HERO_H = 215;
   const BOSS_H = 215;
   const GIRL_H = 143;
@@ -661,7 +661,7 @@
     return idle;
   }
 
-  function drawCharacter(im, x, h, face, moving, walkDist, frames, cycle) {
+  function drawCharacter(im, x, h, face, moving, walkDist, frames, cycle, yOff) {
     const pic = moving ? walkImage(frames, im, walkDist, cycle) : im;
     if (!ready(pic)) return;
     const iw = pic.naturalWidth;
@@ -671,7 +671,7 @@
 
     ctx.save();
     ctx.imageSmoothingEnabled = ih > 200;
-    ctx.translate(x, GROUND);
+    ctx.translate(x, GROUND + (yOff || 0));
     ctx.scale(face, 1);
     ctx.fillStyle = "rgba(0,0,0,.42)";
     ctx.beginPath();
@@ -773,7 +773,8 @@
       Math.abs(MOD.mateX - 392) > 2 && !MOD.woke,
       MOD.mateWalk,
       ART.mateWalk,
-      BOSS_CYCLE
+      BOSS_CYCLE,
+      6
     );
   }
 
@@ -886,7 +887,7 @@
     const x = 470;
     ctx.save();
     ctx.imageSmoothingEnabled = true;
-    ctx.translate(x, GROUND);
+    ctx.translate(x, GROUND + 6);
     ctx.scale(-1, 1);
     ctx.fillStyle = "rgba(0,0,0,.42)";
     ctx.beginPath();
