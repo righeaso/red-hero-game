@@ -67,10 +67,10 @@
   const GIRL_CYCLE = 23;
   const BOSS_CYCLE = 35;
 
-  const GROUND = 508;
-  const HERO_H = 107;
-  const BOSS_H = 107;
-  const GIRL_H = 71;
+  const GROUND = 421; // 2027-01-02 Xiao 參考圖定案：腳底站在照片地板上（原 508 太貼底、像站在前景地毯）
+  const HERO_H = 215;
+  const BOSS_H = 215;
+  const GIRL_H = 143;
   const HERO_R = 22;
   const GIRL_R = 14;
   const BOSS_R = 19;
@@ -577,7 +577,9 @@
       ctx.fillRect(0, 0, 960, 540);
       return;
     }
-    const scale = FAR_H / im.naturalHeight;
+    // 2027-01-02 Xiao 定案：背景照片整張一體成形——高 540 滿版、人物站照片自己的地板，
+    // 隨鏡頭比例平移整張照片；不再另外拼地毯層（會跟背景切開、走路時還會不同步滑動）。
+    const scale = 540 / im.naturalHeight;
     const bw = im.naturalWidth * scale;
     const t = camRatio();
     const maxScroll = Math.max(0, bw - 960);
@@ -585,7 +587,8 @@
     ctx.fillStyle = "#07080e";
     ctx.fillRect(0, 0, 960, 540);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(im, x, 0, bw, FAR_H);
+    ctx.drawImage(im, x, 0, bw, 540);
+    return;
 
     if (kind === "office") {
       const srcH = Math.max(1, im.naturalHeight - OFFICE_CARPET_Y);
