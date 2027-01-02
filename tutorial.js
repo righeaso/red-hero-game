@@ -42,6 +42,8 @@
     dismount: loadSet(["knight-dismount-1.png", "knight-dismount-2.png"]),
     knightSlash: loadSet(["knight-slash-1.png", "knight-slash-2.png"]),
     dismountSeq: [1, 2, 3, 4, 5, 6].map(i => loadImg("assets/knight-dismount-seq-" + i + ".png?v=tut7")),
+    jumpSeq: [1, 2, 3, 4, 5].map(i => loadImg("assets/hero-jump-" + i + ".png?v=tut8")),
+    dashSeq: [1, 2, 3, 4].map(i => loadImg("assets/hero-dash-" + i + ".png?v=tut8")),
     sheatheSeq: [1, 2, 3, 4, 5].map(i => loadImg("assets/knight-sheathe-seq-" + i + ".png?v=tut7")),
     mountSeq: [1, 2, 3, 4, 5, 6].map(i => loadImg("assets/knight-mount-seq-" + i + ".png?v=tut7")),
     horseTurn: loadSet(["horse-turn-1.png", "horse-turn-2.png", "horse-turn-3.png"]),
@@ -169,6 +171,7 @@
     old: null, afterT: 0, enter: null, eO: null, eH: null, doorT: 0, endT: 0, hutX: HUT_X,
     step: "", hits: 0, jumps: 0, dashed: false, punchT: 0, punchAlt: false, punchPend: false,
     postShake: 0, airY: 0, vy: 0, inAtk: false, inJump: false, dashReq: 0, dashT: 0, dashDir: 1,
+    jumpCharge: 0, landT: 0, brakeT: 0,
     lastTap: null, xfade: null, hutTalked: false, pullT: 0, swordRise: 0, dipX: 0, pullSettle: 0, animT: 0, skyRed: 0, swordSnd: false,
   };
   window.__TUT = T;
@@ -489,6 +492,8 @@
     else if (P === "practice") {
       pollTouch();
       if (T.postShake > 0) T.postShake = Math.max(0, T.postShake - dt);
+      if (T.brakeT > 0) T.brakeT = Math.max(0, T.brakeT - dt);
+      if (T.landT > 0) T.landT = Math.max(0, T.landT - dt);
       if (T.punchT > 0) {
         T.punchT -= dt;
         if (T.punchPend && T.punchT <= 0.22) {
@@ -509,13 +514,19 @@
           T.dashT -= dt; T.vx = T.dashDir * 560; T.face = T.dashDir;
           T.px += T.vx * dt; T.walk += Math.abs(T.vx) * dt;
           T.px = Math.max(90, Math.min(WORLD_W - 90, T.px));
+          if (T.dashT <= 0) T.brakeT = 0.12;
         } else moveHero(dt, WALK);
         if (Math.abs(T.px - POST_X) < 48 && T.airY === 0) T.px = POST_X + (T.px < POST_X ? -48 : 48);
-        if (T.inJump && T.airY === 0) {
-          T.vy = -580; T.airY = -0.01;
-          if (T.step === "jump") {
-            T.jumps++;
-            if (T.jumps >= 2) { T.step = "dash"; T.hint = "同一個方向連按兩下：衝刺——往右衝一次"; }
+        /* 跳躍先蹲 0.09 秒蓄力（jumpCharge，畫跳躍格 1），時間到才起跳並計次 */
+        if (T.inJump && T.airY === 0 && T.jumpCharge <= 0 && T.landT <= 0) T.jumpCharge = 0.09;
+        if (T.jumpCharge > 0) {
+          T.jumpCharge -= dt;
+          if (T.jumpCharge <= 0) {
+            T.vy = -580; T.airY = -0.01;
+            if (T.step === "jump") {
+              T.jumps++;
+              if (T.jumps >= 2) { T.step = "dash"; T.hint = "同一個方向連按兩下：衝刺——往右衝一次"; }
+            }
           }
         }
         if (T.inAtk && T.punchT <= 0) {
@@ -535,7 +546,7 @@
       }
       if (T.airY < 0 || T.vy < 0) {
         T.vy += 1600 * dt; T.airY += T.vy * dt;
-        if (T.airY >= 0) { T.airY = 0; T.vy = 0; }
+        if (T.airY >= 0) { T.airY = 0; T.vy = 0; T.landT = 0.13; }
       }
       T.inAtk = false; T.inJump = false;
     }
@@ -618,6 +629,21 @@
     ctx.fillStyle = "rgba(0,0,0,.32)";
     ctx.beginPath(); ctx.ellipse(x, y, rx, 3, 0, 0, Math.PI * 2); ctx.fill();
   }
+  /* 精靈圖逐格繪製：以 refH（該組最伸展的一格高度）為基準縮放，各格高依自身 bbox 高等比，
+     才不會蹲姿被拉成跟站姿一樣高；anch 是該格髖部中心 x 分率（琪琪切幀實測） */
+  const JUMP_REF = 999, JUMP_ANCH = [0.515, 0.475, 0.548, 0.496, 0.451];
+  const DASH_REF = 1020, DASH_ANCH = [0.611, 0.542, 0.502, 0.416];
+  function drawSeqFrame(im, x, feetY, face, refH, anch) {
+    if (!ready(im)) return;
+    const h = HERO_H * im.naturalHeight / refH, w = h * im.naturalWidth / im.naturalHeight;
+    shadow(x, GROUND - 1, 40);
+    ctx.save();
+    ctx.translate(x, feetY);
+    ctx.scale(face, 1);
+    ctx.drawImage(im, -anch * w, -h, w, h);
+    ctx.restore();
+  }
+
   function drawChar(im, x, h, face, moving, walkDist, frames, yOff) {
     const pic = moving ? walkImage(frames, im, walkDist, HERO_CYCLE) : im;
     if (!ready(pic)) return;
@@ -789,8 +815,21 @@
     if (P === "after") { drawGetup(T.afterT < 0.2 ? 1 : (T.afterT < 0.4 ? 2 : 3)); return; }
     if (P === "trip" || P === "prone" || P === "rescue") { drawProne(); return; }
     if (P === "practice") {
-      if (P === "practice" && T.punchT > 0) { drawPunch(); return; }
-      drawChar(ART.heroStand, T.px - T.cam, HERO_H, T.face, Math.abs(T.vx) > 9, T.walk, ART.heroWalk, T.airY || 0);
+      if (T.punchT > 0) { drawPunch(); return; }
+      const sx = T.px - T.cam;
+      /* 衝刺精靈圖（Xiao 包 I，2027-01-02 到貨）：蓄勢→爆發→全速，結束煞車格停 0.12 秒 */
+      if ((T.dashT > 0 || T.brakeT > 0) && ready(ART.dashSeq[2])) {
+        const fi = T.brakeT > 0 ? 3 : (T.dashT > 0.15 ? 0 : (T.dashT > 0.07 ? 1 : 2));
+        drawSeqFrame(ART.dashSeq[fi], sx, GROUND, T.face, DASH_REF, DASH_ANCH[fi]);
+        return;
+      }
+      /* 跳躍精靈圖（Xiao 包 H）：蓄力蹲→起跳→最高點→下落→落地緩衝，照 vy 選格 */
+      if ((T.jumpCharge > 0 || T.airY < 0 || T.landT > 0) && ready(ART.jumpSeq[2])) {
+        const fi = T.jumpCharge > 0 ? 0 : T.landT > 0 ? 4 : (T.vy < -300 ? 1 : (T.vy < 60 ? 2 : 3));
+        drawSeqFrame(ART.jumpSeq[fi], sx, GROUND + (T.airY || 0), T.face, JUMP_REF, JUMP_ANCH[fi]);
+        return;
+      }
+      drawChar(ART.heroStand, sx, HERO_H, T.face, Math.abs(T.vx) > 9, T.walk, ART.heroWalk, T.airY || 0);
       return;
     }
     if (P === "pulling") {

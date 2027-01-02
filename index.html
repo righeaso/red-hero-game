@@ -216,6 +216,7 @@ try{
 }catch(e){}
 function saveSword(){try{localStorage.setItem('slashSword',swordOn?'1':'0')}catch(e){}}
 function grantRedSword(){if(swordOn)return;swordOn=true;saveSword();updBtns();startSwordBirth()}
+function grantSakura(){if(sakura)return;sakura=true;sakJust=true;try{localStorage.setItem('slashSakura','1')}catch(e){}updBtns();toast('✿ 特殊技能解鎖：櫻花之盾',2.6)}
 let twinOn=false;
 try{
  const twinRule=localStorage.getItem('slashTwinRule');
@@ -346,7 +347,8 @@ function drawGroundWave(w,t){
 function spark(x,y,dir,n,c){if(lowFx)n=Math.ceil(n/2);for(let i=0;i<n;i++)pt.push({x,y,vx:dir*Math.random()*420+(Math.random()-.5)*320,vy:-Math.random()*380,l:.35+Math.random()*.3,c,s:2+Math.random()*3})}
 function hitE(e){
  const f=wm=='slash'?combo==4:combo==3,d=Math.max(1,Math.round(((f?18:10)*(wm=='slash'?1.5:1))/diffMul()));/* v24.17：玩家對敵傷害 ÷ 難度倍率 */
- const T=ET[e.t];e.hp-=d;if(e.t=='elf')sfxPlay(sfxElfHurt);e.flash=.12;const sa=e.t=='tank'&&e.wind>0&&!f;if(!sa){e.hurt=(f?.45:.28)*(e.t=='tank'?.5:1);e.wind=0}
+ const T=ET[e.t];e.hp-=d;if(e.t=='boss'&&!sakura&&e.hp<=(e.mh||340)/2)grantSakura();/* v24.61：同 dmgE——鬼王半血解鎖櫻花盾（近戰路徑） */
+if(e.t=='elf')sfxPlay(sfxElfHurt);e.flash=.12;const sa=e.t=='tank'&&e.wind>0&&!f;if(!sa){e.hurt=(f?.45:.28)*(e.t=='tank'?.5:1);e.wind=0}
  if(!sa){e.vx=p.face*(f?560:280)*T.kb;e.vy=-(f?420:140)*T.kb}
  hs=f?.12:.06;sh=f?16:7;chain++;chainT=2;chainPop=.25;if(chain>=10&&!zmWave)zmPend=true;/* v24.17：連擊 2 秒窗、10 HIT 蓄斬馬刀 */
  spark(e.x,e.y-30,p.face,f?22:12,f?'#ffd24a':'#fff');ring(e.x,e.y-34,f);if(f)sf=.3;
@@ -368,7 +370,8 @@ function killE(e){if(e.t=='elf'){if(e.mode=='fight'){e.hp=0;elfRetreat(e)}return
  else if(e.t=='gob'&&Math.random()<.25)dropA.push({k:'heal',x:e.x,y:G,t:0});
  else if((e.t=='wolf'||e.t=='hare'||e.t=='slime')&&Math.random()<.12)dropA.push({k:'heal',x:e.x,y:G,t:0});
 }
-function dmgE(e,d,dir,pierce,blade){const T=ET[e.t];if(!pierce)d=Math.max(1,Math.round(d/diffMul()));e.hp-=d;/* v24.17：傷害 ÷ 難度倍率；v24.19：pierce（射殺白頭）無視防禦——不除倍率、吃滿原傷 */if(e.t=='elf')sfxPlay(sfxElfHurt);e.flash=.12;e.hurt=.3*((e.t=='tank'||e.t=='boss')?.5:1);e.wind=0;e.vx=dir*260*T.kb;e.vy=-120*T.kb;chain++;chainT=2;chainPop=.25;if(chain>=10&&!zmWave)zmPend=true;spark(e.x,e.y-30,dir,12,'#fff');tx.push({x:e.x,y:e.y-70,v:d,l:.7,f:0});if(e.hp<=0){if(e.t=='elf'&&e.mode=='fight'){e.hp=0;elfRetreat(e)}else{killE(e);if(blade)tryBladeSteal(e)}}}
+function dmgE(e,d,dir,pierce,blade){const T=ET[e.t];if(!pierce)d=Math.max(1,Math.round(d/diffMul()));e.hp-=d;/* v24.17：傷害 ÷ 難度倍率；v24.19：pierce（射殺白頭）無視防禦——不除倍率、吃滿原傷 */
+if(e.t=='boss'&&!sakura&&e.hp<=(e.mh||340)/2)grantSakura();/* v24.61：櫻花盾改「鬼王打到半血就解鎖」（Xiao 2027-01-02 定案，原「滿血通關」太硬） */if(e.t=='elf')sfxPlay(sfxElfHurt);e.flash=.12;e.hurt=.3*((e.t=='tank'||e.t=='boss')?.5:1);e.wind=0;e.vx=dir*260*T.kb;e.vy=-120*T.kb;chain++;chainT=2;chainPop=.25;if(chain>=10&&!zmWave)zmPend=true;spark(e.x,e.y-30,dir,12,'#fff');tx.push({x:e.x,y:e.y-70,v:d,l:.7,f:0});if(e.hp<=0){if(e.t=='elf'&&e.mode=='fight'){e.hp=0;elfRetreat(e)}else{killE(e);if(blade)tryBladeSteal(e)}}}
 
 let tutOn=false,tutStep=0,tutJumpSeen=false,tutAtkSeen=false;
 function tutStart(){tutOn=false;tutStep=0;tutJumpSeen=false;tutAtkSeen=false} /* v24.57：鬼王關舊教學已拔除（教學改由第一關教學關擔任，Xiao 定案） */
@@ -766,7 +769,7 @@ for(const b of prj){if(b.t=='twin'){(b.tr=b.tr||[]).unshift({x:b.x,y:b.y,s:Math.
  wvs=wvs.filter(w=>w.l>0);
  cam+=(cl(p.x-380+p.face*60,0,W-960)-cam)*Math.min(1,d*6);
  if(LV==2)L2upd(d);
- if(LV==1&&!en.length){if(!bossOn){bossOn=true;const _be=mkE(2920,'boss',99);_be.intro=1.25;en.push(_be);toast('鬼王現身！',2.4);sh=14;hs=.1;bossMusic(true)}else if(state=='play'){if(p.hp>=100&&!sakura){sakura=true;sakJust=true;try{localStorage.setItem('slashSakura','1')}catch(e){}updBtns()}deaths[1]=0;state='clear1';saveRun('l2',score);bossMusic(false)/* v24.17：通關後本關死亡計數歸零 */}}
+ if(LV==1&&!en.length){if(!bossOn){bossOn=true;const _be=mkE(2920,'boss',99);_be.intro=1.25;en.push(_be);toast('鬼王現身！',2.4);sh=14;hs=.1;bossMusic(true)}else if(state=='play'){deaths[1]=0;state='clear1';saveRun('l2',score);bossMusic(false)/* v24.17：通關後本關死亡計數歸零 */}}
 }
 function fx(d){fx2(d);
  for(const a of pt){a.l-=d;a.vy+=900*d;a.x+=a.vx*d;a.y+=a.vy*d}
@@ -2060,7 +2063,7 @@ function draw(){
   if(!settled){settled=true;if(score>best){best=score;try{localStorage.setItem('slashBest',best)}catch(e){}}}
   const mm=(elap/60)|0,ss=(''+((elap|0)%60)).padStart(2,'0');
   X.fillText('分數 '+score+'　｜　用時 '+mm+':'+ss+(w?'　｜　剩餘 HP '+Math.round(p.hp):''),480,330);
-  if(state=='clear1'){X.fillText('第一關過關！',480,362);X.fillText('按 P 鍵：前往恆久之森',480,394)}else if(state=='lose'){X.fillText(LV==2&&runCp&&runCp!=='l1'&&runCp!=='l2'?'點一下，回到'+CP_NAME[runCp]:'點一下畫面重新開始',480,362)}else{X.fillText('最佳紀錄 '+best+'　｜　點一下畫面重新開始',480,362);if(sakJust){X.fillStyle='#ffb7e2';X.fillText('✿ 特殊技能解鎖：櫻花之盾（下一局起可用）',480,396)}}
+  if(state=='clear1'){X.fillText('第一關過關！',480,362);X.fillText('按 P 鍵：前往恆久之森',480,394)}else if(state=='lose'){X.fillText(LV==2&&runCp&&runCp!=='l1'&&runCp!=='l2'?'點一下，回到'+CP_NAME[runCp]:'點一下畫面重新開始',480,362)}else{X.fillText('最佳紀錄 '+best+'　｜　點一下畫面重新開始',480,362);if(sakJust){X.fillStyle='#ffb7e2';X.fillText('✿ 特殊技能解鎖：櫻花之盾',480,396)}}
  }
  leaveSync();/* v24.35：離開遊戲鈕顯示同步（過關結算） */
 }
@@ -2140,6 +2143,8 @@ function titleTick(d){
 function startGame(mode){
  if(!titleOn||titlePhase!='wait')return;
  titleMode=mode||(loadRun()?'continue':'new');
+ /* v24.61：從序幕開始＝新的一輪故事——經驗與武器歸零，不再把舊存檔的等級帶進新一輪（Xiao 2027-01-02 抓到：一過教學關就變 Lv7）。繼續旅程（continue）不走這裡，進度照留。 */
+ if(titleMode==='new'){expTotal=0;saveExp();if(swordOn){swordOn=false;saveSword()}if(twinOn){twinOn=false;saveTwin()}}
  titlePhase='leave';titleLeaveT0=performance.now();titleLeaveDur=2500;
  for(const k in keys)delete keys[k];q.atk=0;q.jump=0;/* 清標題期間累積的輸入，避免開場誤觸跳/攻擊 */
  /* 標題曲：必須在手勢呼叫棧內 play()（瀏覽器手勢規則）。缺檔（error 已標記）或 play() 被拒→靜默，
