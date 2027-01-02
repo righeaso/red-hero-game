@@ -356,7 +356,8 @@
     if (skip) skip.style.display = "none";
     stopVoice();
     stopStoryMusic();
-    if (typeof beginSavedLevelOne === "function") beginSavedLevelOne();
+    if (window.__TUT && typeof window.__TUT.start === "function") window.__TUT.start();
+    else if (typeof beginSavedLevelOne === "function") beginSavedLevelOne();
     else if (typeof reset === "function") reset();
     else if (typeof startL2 === "function") startL2();
   }
@@ -662,7 +663,7 @@
     return idle;
   }
 
-  function drawCharacter(im, x, h, face, moving, walkDist, frames, cycle, yOff) {
+  function drawCharacter(im, x, h, face, moving, walkDist, frames, cycle, yOff, rim) {
     const pic = moving ? walkImage(frames, im, walkDist, cycle) : im;
     if (!ready(pic)) return;
     const iw = pic.naturalWidth;
@@ -678,7 +679,9 @@
     ctx.beginPath();
     ctx.ellipse(0, -1, Math.max(7, h * 0.16), 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (rim) ctx.filter = "drop-shadow(0 0 3px rgba(235,242,255,.9)) drop-shadow(0 0 7px rgba(235,242,255,.35))";
     ctx.drawImage(pic, -w / 2, -h, w, h);
+    ctx.filter = "none";
     ctx.restore();
   }
 
@@ -775,7 +778,8 @@
       MOD.mateWalk,
       ART.mateWalk,
       BOSS_CYCLE,
-      6
+      6,
+      true
     );
   }
 
@@ -790,7 +794,7 @@
       const curLine = MOD.dlg && MOD.dlg.lines[MOD.dlgI];
       if (!bossMoving && curLine && curLine.voice === "boss-02") {
         // 主管唸第 2 句時換指人圖（原圖面向左，與站姿左右相反，x 左移 28 對齊身體位置）
-        drawCharacter(ART.bossPoint, MOD.bossX - MOD.cam - 28, BOSS_H, 1, false, 0, null, BOSS_CYCLE);
+        drawCharacter(ART.bossPoint, MOD.bossX - MOD.cam - 28, BOSS_H, 1, false, 0, null, BOSS_CYCLE, 0, true);
       } else {
         drawCharacter(
           ART.bossIdle,
@@ -800,7 +804,9 @@
           bossMoving,
           MOD.bossWalk,
           ART.bossWalk,
-          BOSS_CYCLE
+          BOSS_CYCLE,
+          0,
+          true
         );
       }
     }
@@ -900,7 +906,9 @@
     ctx.beginPath();
     ctx.ellipse(0, -1, Math.max(7, h * 0.16), 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.filter = "drop-shadow(0 0 3px rgba(235,242,255,.9)) drop-shadow(0 0 7px rgba(235,242,255,.35))";
     ctx.drawImage(pic, -w / 2, -h, w, h);
+    ctx.filter = "none";
     ctx.restore();
   }
 
