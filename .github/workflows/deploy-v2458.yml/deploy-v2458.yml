@@ -1,0 +1,27 @@
+name: deploy-v2458
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move files into place
+        run: |
+          set -e
+          test -f index-v2458.html
+          test -f tutorial-v2458.js
+          test -f sw-v2458.js
+          test -f assets/sfx-wolf-howl-v2458.mp3
+          git mv -f index-v2458.html index.html
+          git mv -f tutorial-v2458.js tutorial.js
+          git mv -f sw-v2458.js sw.js
+          git mv -f assets/sfx-wolf-howl-v2458.mp3 assets/sfx-wolf-howl.mp3
+          git config user.name "deploy-bot"
+          git config user.email "deploy@local"
+          git commit -m "v24.58 deploy renames"
+          git push
