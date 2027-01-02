@@ -259,7 +259,7 @@ function syncTitleRun(){
 function skipStoryGate(){
  if(window.__PRO){window.__PRO.active=false;window.__PRO.ended=true}
  document.body.classList.remove('pro');
- if(window.__MODERN){window.__MODERN.active=false;window.__MODERN.ended=true}
+ if(window.__MODERN){window.__MODERN.active=false;window.__MODERN.ended=true}if(window.__TUT){window.__TUT.active=false}
 }
 function applyCheckpoint(cp,keepDeaths){
  const d1=deaths[1]||0,d2=deaths[2]||0;
@@ -371,15 +371,10 @@ function killE(e){if(e.t=='elf'){if(e.mode=='fight'){e.hp=0;elfRetreat(e)}return
 function dmgE(e,d,dir,pierce,blade){const T=ET[e.t];if(!pierce)d=Math.max(1,Math.round(d/diffMul()));e.hp-=d;/* v24.17：傷害 ÷ 難度倍率；v24.19：pierce（射殺白頭）無視防禦——不除倍率、吃滿原傷 */if(e.t=='elf')sfxPlay(sfxElfHurt);e.flash=.12;e.hurt=.3*((e.t=='tank'||e.t=='boss')?.5:1);e.wind=0;e.vx=dir*260*T.kb;e.vy=-120*T.kb;chain++;chainT=2;chainPop=.25;if(chain>=10&&!zmWave)zmPend=true;spark(e.x,e.y-30,dir,12,'#fff');tx.push({x:e.x,y:e.y-70,v:d,l:.7,f:0});if(e.hp<=0){if(e.t=='elf'&&e.mode=='fight'){e.hp=0;elfRetreat(e)}else{killE(e);if(blade)tryBladeSteal(e)}}}
 
 let tutOn=false,tutStep=0,tutJumpSeen=false,tutAtkSeen=false;
-function tutStart(){tutOn=LV==1;tutStep=0;tutJumpSeen=false;tutAtkSeen=false}
-function tutTick(){
- if(!tutOn||state!='play'||introOn)return;
- if(tutStep==0){if(p.x>=210)tutStep=1;return}
- if(tutStep==1){if(!p.ground)tutJumpSeen=true;if(tutJumpSeen&&p.ground)tutStep=2;return}
- if(tutStep==2){if(p.atkT>0)tutAtkSeen=true;if(tutAtkSeen&&p.atkT<=0){tutOn=false;toast('教學結束，開始戰鬥',1.6)}}
-}
+function tutStart(){tutOn=false;tutStep=0;tutJumpSeen=false;tutAtkSeen=false} /* v24.57：鬼王關舊教學已拔除（教學改由第一關教學關擔任，Xiao 定案） */
+function tutTick(){ return; }
 function drawTut(){
- if(!tutOn||state!='play'||(introOn&&introT()<INTRO_END))return;
+ if(true)return;
  const step=[
   ['先往右走','方向鍵、A D，或左邊搖桿'],
   ['跳起來','空白鍵、W，或跳鈕'],
@@ -1012,7 +1007,7 @@ function profImgY(q,x,w){const P=L2PROF[q.prof];if(!P)return -1;const M=PLATMETA
 function profTopY(q,x){const v=profImgY(q,x,'top');if(v<0)return null;const M=PLATMETA[q.im],im=L2PLATIM[q.im];return q.y+(v/1152-M.fy)*im.naturalHeight*(q.w/((M.fx1-M.fx0)*im.naturalWidth))}
 function profBotY(q,x){const v=profImgY(q,x,'bot');if(v<0)return null;const M=PLATMETA[q.im],im=L2PLATIM[q.im];return q.y+(v/1152-M.fy)*im.naturalHeight*(q.w/((M.fx1-M.fx0)*im.naturalWidth))}
 /* v24.6 對話劇定案（2026-12-21 Xiao）：精靈頭上氣泡／主角下方話框輪替，四句講完才跳下開打 */
-const L2DLG=[{who:'elf',face:'ask',tx:'沒看過的人類，你..是誰！',dur:2.4},{who:'hero',tx:'……我沒有義務告訴你。',dur:2.2},{who:'elf',face:'cold',tx:'這裡不是你能來的地方。不管你是誰，闖入恆久之森的人，只有死路一條。',dur:4.4},{who:'hero',tx:'我不會那麼容易死。要打，就來。',dur:2.4}];
+const L2DLG=[{who:'elf',face:'ask',tx:'沒看過的人類，你..是誰！',dur:2.4},{who:'hero',face:'nu',tx:'……我沒有義務告訴你。',dur:2.2},{who:'elf',face:'cold',tx:'這裡不是你能來的地方。不管你是誰，闖入恆久之森的人，只有死路一條。',dur:4.4},{who:'hero',face:'nu',tx:'我不會那麼容易死。要打，就來。',dur:2.4}];
 function L2reset(lv2){L2.cine=0;L2.arena=0;L2.elfTrig=0;L2.elfDone=0;L2.dlg=0;L2.dlgT=0;L2.leap=null;L2.fall=null;L2.landFx=0;L2.rockDone=0;L2.rockT=-1;L2.rockN=0;L2.rocks=[];L2.zones=[];L2.gust=[];L2.iceW=[];L2.clu=[];L2.leafT=0;L2.shA=0;L2.shX=12170;L2.rock2Done=0;L2.rock2T=-1;L2.rock2N=0;L2.traps=TRAPX.map(x=>({x:x,st:0,t:0,hit:0}));/* v24.18：暗罩中心/落石區2/陷阱初始化 */L2._shT=0;L2.init=lv2?1:0}
 function startL2(){reset(2);dropA.push({k:'healB',x:5025,y:G,t:0});dropA.push({k:'healB',x:7000,y:G,t:0});saveRun('l2',score)/* v24.18：第二樹洞補給（x≈7000） */}
 /* 本機版：鬼王打完後先播廣告公司記憶，再進恆久之森。序章完全不動。 */
@@ -1549,6 +1544,26 @@ const ELFFACE_SRC={
 const ELFFACE={};
 for(const k in ELFFACE_SRC){const im=new Image();im.src=ELFFACE_SRC[k];ELFFACE[k]=im}
 function elfFaceReady(k){const im=ELFFACE[k];return im&&im.complete&&im.naturalWidth>0}
+/* ---------- 2027-01-02 玄郎對話表情頭像（Xiao 指示：劇情對話頭像表情要隨情境變、森林關比照精靈辦理）
+   臉圖＝assets/face/hero-face-{xi,nu,ai,le}.png（與現代篇同一套）；原圖是 2048 半身圖，圓框裁頭部（量測：臉部皮膚 x .33–.69、髮頂 ~.07、下巴 ~.57 → 裁 .24,.10 起 0.55 見方） ---------- */
+const HEROFACE={};
+for(const k of['xi','nu','ai','le']){const im=new Image();im.src='assets/face/hero-face-'+k+'.png';HEROFACE[k]=im}
+const HUDFRAME=new Image();HUDFRAME.src='assets/hud-frame.png';/* 2027-01-02：主遊戲狀態欄換教學關定案新版框（Xiao 指示血條/MP條也換新版） */
+function heroFaceReady(k){const im=HEROFACE[k];return im&&im.complete&&im.naturalWidth>0}
+function heroDlgBox(face,tx,hint){
+ X.save();X.fillStyle='rgba(6,8,14,.85)';X.beginPath();X.roundRect(90,428,780,86,12);X.fill();X.strokeStyle='#8ab0e6';X.lineWidth=2;X.stroke();
+ X.save();X.beginPath();X.arc(133,471,23,0,TAU);X.clip();X.fillStyle='#141c2a';X.fillRect(110,448,46,46);
+ const im=HEROFACE[face];
+ if(im&&im.complete&&im.naturalWidth>0){const W0=im.naturalWidth,H0=im.naturalHeight;X.drawImage(im,W0*0.24,H0*0.10,W0*0.55,H0*0.55,110,448,46,46)}
+ X.restore();
+ X.strokeStyle='#8ab0e6';X.lineWidth=1.5;X.beginPath();X.arc(133,471,23,0,TAU);X.stroke();
+ X.fillStyle='#bcd7ff';X.font=`700 14px ${F}`;X.textAlign='left';X.fillText('魏玄朗',176,456);
+ X.fillStyle='#fff';let fs=20;X.font=`600 ${fs}px ${F}`;
+ while(fs>14&&X.measureText(tx).width>672){fs--;X.font=`600 ${fs}px ${F}`}
+ X.fillText(tx,176,488);
+ if(hint){X.fillStyle='rgba(255,255,255,.55)';X.font=`600 12px ${F}`;X.textAlign='right';X.fillText('攻擊鍵繼續',848,500)}
+ X.restore();
+}
 /* ===== v24.20 精靈扶樹戒備站枝格（Xiao 2026-12-23 生成核准圖；去背 elf-test/elf-perch.png 1272x1739）
    PERCH 量測（成品圖 px）：s=顯示縮尺（身體高 1739px→102 遊戲 px，與 idle 格 204*.5 對齊）；
    fx=686 雙腳中心 x（兩靴群集中心 474.5/897.5 中點）、by=1738 腳底基線 y；
@@ -1618,6 +1633,7 @@ function drawL2Post(t){
    if(!drawElfPerch(A.x,e0.y))L2FrameDraw(e0,cfg,'idle',t);/* v24.20：站枝改扶樹戒備格；未就緒 fallback 原 idle */
    const DL=L2DLG[Math.min(L2.dlg,3)];
    if(DL.who=='elf'){if(elfFaceReady(DL.face))elfDlgBox(DL.face,DL.tx,true);else elfBubble(A.x,A.y-104,DL.tx)} /* v24.11：精靈台詞改下方頭像對話框（氣泡停用）；頭像未載入才退回舊氣泡 */
+   else if(DL.face&&heroFaceReady(DL.face)){heroDlgBox(DL.face,DL.tx,true)}
    else{X.save();X.fillStyle='rgba(8,10,20,.85)';X.beginPath();X.roundRect(90,428,780,86,12);X.fill();X.strokeStyle='#8ab0e6';X.lineWidth=2;X.stroke();
    X.fillStyle='#fff';X.font=`600 20px ${F}`;X.textAlign='left';X.fillText(DL.tx,116,482);
    X.fillStyle='rgba(255,255,255,.55)';X.font=`600 12px ${F}`;X.textAlign='right';X.fillText('攻擊鍵繼續',848,500);X.restore()}
@@ -1994,12 +2010,24 @@ function draw(){
  if(pf>0){X.globalAlpha=Math.min(1,pf*2);X.drawImage(BG.vr,0,0);X.globalAlpha=1}
  if(state=='play'&&!paused&&p.hp>0&&p.hp<=20){const pu=.5+.5*Math.sin(t/340);X.globalAlpha=.13+.20*pu;X.drawImage(BG.vr,0,0);X.globalAlpha=1}/* v24.6 低 HP 緊急閃紅：HP≤20% 呼吸脈動（週期≈2.1s、不頻閃），回血自動停；與受擊 pf 疊加並存 */
  if(sf>0){X.fillStyle=`rgba(255,244,214,${sf})`;X.fillRect(0,0,960,540)}
- const bx=92,by=34,bw=244;/* v24.38：左簇瘦身（原 260） */
- ball(52,52,29,'#d6a640');ball(52,52,26,'#14182e');{const a=SPD.jump,k=2.4;if(a.im.complete&&a.im.naturalWidth){X.save();X.beginPath();X.arc(52,52,26,0,TAU);X.clip();X.drawImage(a.im,0,0,a.w,a.h,52-HD[0]*k,52-HD[1]*k,a.w*k,a.h*k);X.restore()}}
- X.fillStyle='rgba(10,8,25,.72)';X.beginPath();X.roundRect(bx-4,by-4,bw+8,26,10);X.fill();X.strokeStyle='#d6a640';X.lineWidth=2;X.stroke();
- X.fillStyle='#fff';X.beginPath();X.roundRect(bx,by,Math.max(2,bw*hpLag/100),18,7);X.fill();
- if(p.hp>0){X.fillStyle=vg(X,by,by+18,'#ff8a5a','#c8202e');X.beginPath();X.roundRect(bx,by,Math.max(2,bw*p.hp/100),18,7);X.fill()}
- {const my=62,jx=mpFlash>0?Math.sin(mpFlash*55)*2.5:0;X.save();X.translate(jx,0);X.fillStyle='rgba(10,8,25,.72)';X.beginPath();X.roundRect(bx-4,my-3,bw+8,17,8);X.fill();X.strokeStyle=mpFlash>0?'#ff5a4a':'#5aa0e8';X.lineWidth=1.5;X.stroke();X.fillStyle='#0d1e3e';X.beginPath();X.roundRect(bx,my,bw,11,5);X.fill();if(mp>0){X.fillStyle=mpFlash>0?vg(X,my,my+11,'#ff9a8a','#c8202e'):vg(X,my,my+11,'#7fd0ff','#2050c8');X.beginPath();X.roundRect(bx,my,Math.max(2,bw*mp/100),11,5);X.fill()}X.fillStyle='#dff2ff';X.font=`700 9px ${F}`;X.textAlign='left';X.fillText('MP',bx+5,my+9);X.restore()}
+ const bx=92,by=34,bw=244;/* 座標保留給下方提示列 */
+ /* 2027-01-02 Xiao 指示：主遊戲左上狀態欄整組換新版——頭像、血條、MP 條都用教學關定案的 hud-frame（四邊形槽＋菱形頭像＋名牌＋Lv 菱形），取代舊圓頭像＋長條。注意：本檔 HP/MP 上限固定 100；Xiao 本機 Lv30 版整併時改成上限變數 */
+ {const FX=12,FY=8,FW=445,FH=Math.round(FW*476/1681);
+  const barF=(poly,frac,c1,c2,lag)=>{const cx=poly.reduce((s,q)=>s+q[0],0)/4,cy=poly.reduce((s,q)=>s+q[1],0)/4;const P=poly.map(([u,v])=>[u+(cx-u)*.04,v+(cy-v)*.04]);const dr=(f,fill)=>{if(f<=0)return;f=Math.min(1,f);const q=P.map(p=>p.slice());if(f<1){const dx=(1-f)*(P[1][0]-P[0][0]),dy=(1-f)*(P[1][1]-P[0][1]);q[1][0]-=dx;q[1][1]-=dy;q[2][0]-=dx;q[2][1]-=dy}X.beginPath();q.forEach(([u,v],i)=>i?X.lineTo(FX+u*FW,FY+v*FH):X.moveTo(FX+u*FW,FY+v*FH));X.closePath();X.fillStyle=fill;X.fill()};if(lag!=null&&lag>frac)dr(lag,'rgba(255,255,255,.85)');const g=X.createLinearGradient(0,FY,0,FY+FH);g.addColorStop(0,c2);g.addColorStop(1,c1);dr(frac,g)};
+  if(HUDFRAME.complete&&HUDFRAME.naturalWidth){X.drawImage(HUDFRAME,FX,FY,FW,FH);
+   const im=HEROFACE.xi;if(im&&im.complete&&im.naturalWidth){const cx=FX+FW*.143,cy=FY+FH*.483,r=FW*.098;X.save();X.beginPath();X.moveTo(cx,cy-r);X.lineTo(cx+r,cy);X.lineTo(cx,cy+r);X.lineTo(cx-r,cy);X.closePath();X.clip();const W2=im.naturalWidth,H2=im.naturalHeight;X.drawImage(im,W2*.24,H2*.10,W2*.55,W2*.55,cx-r,cy-r,r*2,r*2);X.restore()}
+   barF([[.254,.308],[.990,.300],[.960,.447],[.291,.446]],Math.max(0,p.hp/100),'#d92c30','#ff8a75',Math.max(0,hpLag/100));
+   barF([[.265,.584],[.930,.574],[.852,.729],[.205,.743]],Math.max(0,mp/100),mpFlash>0?'#d92c30':'#1f6fd6',mpFlash>0?'#ff8a75':'#7cc4ff');
+   X.textAlign='left';X.font=`bold 15px ${F}`;X.shadowColor='rgba(0,0,0,.85)';X.shadowBlur=4;X.fillStyle='#eef1f6';X.fillText('魏玄朗',FX+FW*.272,FY+FH*.205);
+   X.font=`10px ${F}`;X.textAlign='right';X.fillStyle='#ffe3de';X.fillText('HP '+Math.max(0,Math.ceil(p.hp)),FX+FW*.918,FY+FH*.408);
+   X.fillStyle='#e2f1ff';X.fillText('MP '+Math.max(0,Math.floor(mp)),FX+FW*.862,FY+FH*.678);X.shadowBlur=0;
+   X.fillStyle='#ffd76a';X.font=`bold 14px ${F}`;X.textAlign='center';X.fillText(plv(),FX+FW*.054,FY+FH*.798+5);X.textAlign='left'}
+  else{ball(52,52,29,'#d6a640');ball(52,52,26,'#14182e');const im2=HEROFACE.xi;if(im2&&im2.complete&&im2.naturalWidth){X.save();X.beginPath();X.arc(52,52,26,0,TAU);X.clip();const W3=im2.naturalWidth,H3=im2.naturalHeight;X.drawImage(im2,W3*.24,H3*.10,W3*.55,W3*.55,26,26,52,52);X.restore()}
+   X.fillStyle='rgba(10,8,25,.72)';X.beginPath();X.roundRect(bx-4,by-4,bw+8,26,10);X.fill();X.strokeStyle='#d6a640';X.lineWidth=2;X.stroke();
+   X.fillStyle='#fff';X.beginPath();X.roundRect(bx,by,Math.max(2,bw*hpLag/100),18,7);X.fill();
+   if(p.hp>0){X.fillStyle=vg(X,by,by+18,'#ff8a5a','#c8202e');X.beginPath();X.roundRect(bx,by,Math.max(2,bw*p.hp/100),18,7);X.fill()}
+   X.fillStyle='#7fd0ff';X.beginPath();X.roundRect(bx,62,Math.max(2,bw*mp/100),11,5);X.fill()}
+ }
  X.textAlign='right';X.fillStyle='#cbbf9f';X.font=`600 14px ${F}`;shT('最佳 '+Math.max(best,score),942,26);
  X.fillStyle='#ffd98a';X.font=`700 26px ${F}`;shT('分數 '+score,942,52);
  X.fillStyle='#f3e9d2';X.font=`600 18px ${F}`;shT('敵 × '+en.length,942,78);
@@ -2008,16 +2036,16 @@ function draw(){
   X.strokeText(chain+' HIT',942,130);X.fillStyle='#fff';X.fillText(chain+' HIT',942,130);/* v24.17：HIT 數＋命中跳動放大 */
  }
  const sks=[['twin','雙刀 L'],['shield','護盾 U']];
- sks.forEach(([k2,lb],i)=>{const xx=92+i*78,yy=82,on=sk&&sk[k2];X.fillStyle=on?'rgba(20,40,30,.82)':'rgba(10,8,25,.62)';X.beginPath();X.roundRect(xx,yy,72,20,6);X.fill();X.strokeStyle=on?'#ffd24a':'#666';X.lineWidth=1.5;X.stroke();X.fillStyle=on?'#ffe9a8':'#888';X.font=`600 12px ${F}`;X.textAlign='center';X.fillText(on?lb:lb+' 鎖',xx+36,yy+14)});
+ sks.forEach(([k2,lb],i)=>{const xx=92+i*78,yy=142,on=sk&&sk[k2];X.fillStyle=on?'rgba(20,40,30,.82)':'rgba(10,8,25,.62)';X.beginPath();X.roundRect(xx,yy,72,20,6);X.fill();X.strokeStyle=on?'#ffd24a':'#666';X.lineWidth=1.5;X.stroke();X.fillStyle=on?'#ffe9a8':'#888';X.font=`600 12px ${F}`;X.textAlign='center';X.fillText(on?lb:lb+' 鎖',xx+36,yy+14)});
   /* v24.38：EXP 進度條＋下一解鎖提示（原純數字、玩家不知道還差多少） */
  {const lv=plv();X.textAlign='left';X.fillStyle='#ffe9a8';X.font=`700 13px ${F}`;
-  X.fillStyle='rgba(10,8,25,.72)';X.beginPath();X.roundRect(92,124,244,5,2.5);X.fill();
+  X.fillStyle='rgba(10,8,25,.72)';X.beginPath();X.roundRect(92,186,244,5,2.5);X.fill();
   if(lv<10){const pv=lv==0?0:LVTH[lv-1],fr=Math.min(1,Math.max(0,(expTotal-pv)/(LVTH[lv]-pv)));
-   X.fillStyle='#ffd24a';X.beginPath();X.roundRect(92,124,Math.max(4,244*fr),5,2.5);X.fill();
+   X.fillStyle='#ffd24a';X.beginPath();X.roundRect(92,186,Math.max(4,244*fr),5,2.5);X.fill();
    const nx=!swordOn?' 打倒死靈法師取得紅劍':!twinOn?' 打倒藍鬼取得雙刀':lv<4?' 解鎖奪取':lv==5?(twinOn?' 解鎖三路雙刀':''):'';
-   X.fillStyle='#ffe9a8';X.fillText('Lv'+lv+'　EXP '+expTotal+' / '+LVTH[lv]+' · 還差 '+(LVTH[lv]-expTotal)+nx,92,118)}
-  else{X.fillStyle='#ffd24a';X.beginPath();X.roundRect(92,124,244,5,2.5);X.fill();X.fillStyle='#ffe9a8';X.fillText('Lv10　EXP '+expTotal+' MAX',92,118)}}
- if(sakura){const sx2=92+sks.length*78,sy2=82;X.fillStyle=sakOn?'rgba(64,14,44,.85)':'rgba(10,8,25,.62)';X.beginPath();X.roundRect(sx2,sy2,112,20,6);X.fill();X.strokeStyle=sakOn?'#ff7ac0':'#a04a72';X.lineWidth=1.5;X.stroke();X.fillStyle=sakOn?'#ffd7ec':'#caa0b6';X.font=`600 12px ${F}`;X.textAlign='left';X.fillText('櫻花',sx2+7,sy2+14);for(let i=0;i<7;i++){X.save();X.translate(sx2+40+i*10,sy2+10);X.rotate(-.5+i*.16);X.globalAlpha=i<sakPetals?1:.28;X.fillStyle=i<sakPetals?'#ff6fc5':'#5a4350';petalGeoC(X,7.5,4);X.fill();X.restore()}X.globalAlpha=1}
+   X.fillStyle='#ffe9a8';X.fillText('Lv'+lv+'　EXP '+expTotal+' / '+LVTH[lv]+' · 還差 '+(LVTH[lv]-expTotal)+nx,92,180)}
+  else{X.fillStyle='#ffd24a';X.beginPath();X.roundRect(92,186,244,5,2.5);X.fill();X.fillStyle='#ffe9a8';X.fillText('Lv10　EXP '+expTotal+' MAX',92,180)}}
+ if(sakura){const sx2=92+sks.length*78,sy2=142;X.fillStyle=sakOn?'rgba(64,14,44,.85)':'rgba(10,8,25,.62)';X.beginPath();X.roundRect(sx2,sy2,112,20,6);X.fill();X.strokeStyle=sakOn?'#ff7ac0':'#a04a72';X.lineWidth=1.5;X.stroke();X.fillStyle=sakOn?'#ffd7ec':'#caa0b6';X.font=`600 12px ${F}`;X.textAlign='left';X.fillText('櫻花',sx2+7,sy2+14);for(let i=0;i<7;i++){X.save();X.translate(sx2+40+i*10,sy2+10);X.rotate(-.5+i*.16);X.globalAlpha=i<sakPetals?1:.28;X.fillStyle=i<sakPetals?'#ff6fc5':'#5a4350';petalGeoC(X,7.5,4);X.fill();X.restore()}X.globalAlpha=1}
  X.textAlign='right';
  const be=en.find(e=>e.t=='boss');
  if(be){X.textAlign='center';X.fillStyle='rgba(10,8,25,.72)';X.beginPath();X.roundRect(280,498,400,22,8);X.fill();X.strokeStyle='#c93a5e';X.lineWidth=2;X.stroke();X.fillStyle='#c93a5e';X.beginPath();X.roundRect(283,501,Math.max(2,394*Math.max(0,be.hp/be.mh)),16,6);X.fill();X.fillStyle='#ffd98a';X.font=`700 15px ${F}`;X.fillText('鬼　王',480,490)}
@@ -2151,13 +2179,13 @@ function loop(t){const rawMs=last?t-last:16.7;const d=Math.min(.033,(t-last)/100
  if(rawMs>0&&rawMs<250){avgDt=avgDt*.95+rawMs*.05;
   if(!lowFx){if(avgDt>22){hiMs+=rawMs;if(hiMs>=1000){lowFx=true;hiMs=0;loMs=0}}else hiMs=0}
   else{if(avgDt<17){loMs+=rawMs;if(loMs>=2000){lowFx=false;hiMs=0;loMs=0}}else loMs=0}}
- if(titleOn){try{titleTick(d)}catch(e){if(!window.__loopErr){window.__loopErr=1;console.error(e)}}}else if(!paused){try{if(window.__MODERN&&window.__MODERN.active){window.__MODERN.frame(d)}else if(window.__PRO){if(window.__PRO.active)window.__PRO.frame(d);else if(introOn){const _fz=introT()<INTRO_FIGHT_AT;introTick();if(_fz&&introOn){draw();drawIntro()}else{upd(d);draw();if(introOn)drawIntro()}}else{upd(d);draw()}/* v24.34：開場演出閘門（凍結段 upd 不跑） */}else bootGate(d)}catch(e){if(!window.__loopErr){window.__loopErr=1;console.error(e)}}}requestAnimationFrame(loop)}/* v20.1: 單幀例外不得殺死主迴圈 */
+ if(titleOn){try{titleTick(d)}catch(e){if(!window.__loopErr){window.__loopErr=1;console.error(e)}}}else if(!paused){try{if(window.__MODERN&&window.__MODERN.active){window.__MODERN.frame(d)}else if(window.__TUT&&window.__TUT.active){window.__TUT.frame(d)}else if(window.__PRO){if(window.__PRO.active)window.__PRO.frame(d);else if(introOn){const _fz=introT()<INTRO_FIGHT_AT;introTick();if(_fz&&introOn){draw();drawIntro()}else{upd(d);draw();if(introOn)drawIntro()}}else{upd(d);draw()}/* v24.34：開場演出閘門（凍結段 upd 不跑） */}else bootGate(d)}catch(e){if(!window.__loopErr){window.__loopErr=1;console.error(e)}}}requestAnimationFrame(loop)}/* v20.1: 單幀例外不得殺死主迴圈 */
 const press=k=>{if(paused)return;if(k=='atk')q.atk=wm=='slash'?.22:.15;else if(k=='jump')q.jump=.12;else if(k=='sw')tog();else if(k=='twin')twinDown();else if(k=='sh')tryShield();else if(k=='sak')trySakura();else if(k=='splat')trySakPlat();else keys[k]=true};
 function tryDash(dr){if(paused||state!='play'||dashT>0||dashCd>0||p.twT>0||p.flash>0)return;if(!p.ground&&airDash)return;dashT=.22;dashDir=dr;dashCd=.6;p.face=dr;if(!p.ground)airDash=true;ghT=0;if(p.ground)for(let i=0;i<6;i++)du.push({x:p.x,y:p.y-2,vx:-dr*(30+i*14),vy:-18-Math.random()*22,l:.35,m:.35,r:4})}
 addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
- if(window.__MODERN&&window.__MODERN.active){if(k=='escape'){window.__MODERN.skip();return}if(k==' '||k=='enter'){window.__MODERN.advance();return}keys[k]=true;return}if(storyOn){if(k=='escape'){storyEnd();return}if(k==' '||k=='enter'||k=='p'){storyAdvance();return}return}if(titleOn){if(loadRun())return;startGame('new');return}if(k=='escape'){if(!e.repeat)togPause();return}if(k=='p'){if(state=='clear1'){setPaused(false);startL2()}return}/* v24.35：P 只剩「過關待進（clear1）按 P 往下一關」一個功能，其餘時刻（遊玩中／敗北／第二關結算／序章）完全無作用——拔除 v24.17 的 P 重開，避免誤按整趟重來；暫停維持 Esc 專用 */
+ if(window.__MODERN&&window.__MODERN.active){if(k=='escape'){window.__MODERN.skip();return}if(k==' '||k=='enter'){window.__MODERN.advance();return}keys[k]=true;return}if(window.__TUT&&window.__TUT.active){if(k=='escape'){window.__TUT.skip();return}if(k==' '||k=='enter'){window.__TUT.advance();return}keys[k]=true;return}if(storyOn){if(k=='escape'){storyEnd();return}if(k==' '||k=='enter'||k=='p'){storyAdvance();return}return}if(titleOn){if(loadRun())return;startGame('new');return}if(k=='escape'){if(!e.repeat)togPause();return}if(k=='p'){if(state=='clear1'){setPaused(false);startL2()}return}/* v24.35：P 只剩「過關待進（clear1）按 P 往下一關」一個功能，其餘時刻（遊玩中／敗北／第二關結算／序章）完全無作用——拔除 v24.17 的 P 重開，避免誤按整趟重來；暫停維持 Esc 專用 */
  if(e.repeat){keys[k]=true;return}
  keys[k]=true;
  const dk=(k=='arrowright'||k=='d')?1:(k=='arrowleft'||k=='a')?-1:0;
@@ -3640,6 +3668,6 @@ PRO.state=function(){return {active:PRO.active,gate:artGateOpen()?1:0,artSet:(KI
   },150);
 }catch(e){}})();
 </script>
-<script src="modern-interlude.js?v=far2"></script>
+<script src="modern-interlude.js?v=far2"></script><script src="tutorial.js?v=tut1"></script>
 </body>
 </html>
