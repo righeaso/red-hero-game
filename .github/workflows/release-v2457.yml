@@ -1,0 +1,27 @@
+name: release-v2457
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          ls alfar-part-00 alfar-part-01 alfar-part-02 alfar-part-03 alfar-part-04 alfar-part-05 alfar-part-06 alfar-part-07 alfar-part-08
+          cat alfar-part-00 alfar-part-01 alfar-part-02 alfar-part-03 alfar-part-04 alfar-part-05 alfar-part-06 alfar-part-07 alfar-part-08 > alfar.apk
+          echo "a05568cbdb413ac382027f9c955cfaecbd5621a701973b3e19ffc09a96261dea  alfar.apk" | sha256sum -c -
+          gh release create v24.57 alfar.apk --title "v24.57" --notes "教學關（第一關）整批上線：完整教學流程、新版狀態欄、關鍵句語音；鬼王關舊教學移除。"
+          gh release edit v24.57 --latest
+          git rm -q alfar-part-00 alfar-part-01 alfar-part-02 alfar-part-03 alfar-part-04 alfar-part-05 alfar-part-06 alfar-part-07 alfar-part-08
+          git config user.name "deploy-bot"
+          git config user.email "deploy@local"
+          git commit -m "remove apk parts"
+          git push
