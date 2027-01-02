@@ -1,0 +1,25 @@
+name: deploy-v2461
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename staging files into place
+        run: |
+          set -e
+          test -f index-v2461.html
+          test -f tutorial-v2461.js
+          test -f sw-v2461.js
+          git config user.name "deploy-bot"
+          git config user.email "deploy@local"
+          git mv -f index-v2461.html index.html
+          git mv -f tutorial-v2461.js tutorial.js
+          git mv -f sw-v2461.js sw.js
+          git commit -m "v24.61 deploy renames"
+          git push
