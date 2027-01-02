@@ -38,6 +38,7 @@
     heroSleep: loadImg("assets/hero-manga/sleep.png?v=" + ART_VER),
     girlIdle: loadImg("assets/girl-game/idle.png?v=" + ART_VER),
     bossIdle: loadImg("assets/boss-walk/07.png?v=" + ART_VER),
+    bossPoint: loadImg("assets/boss-point.png?v=" + ART_VER),
     mateIdle: loadImg("assets/mate-game/idle.png?v=" + ART_VER),
     heroWalk: loadWalk("hero-walk-step", 38),
     girlWalk: loadWalk("girl-walk-step", 20),
@@ -124,7 +125,7 @@
   ];
   const MEET = [
     { who: "主管", speaker: "boss", face: "nu", tx: "客戶那邊不能再讓。你再幫對方說話，這個案子就砸了。", voice: "boss-01" },
-    { who: "魏玄朗", speaker: "hero", face: "nu", tx: "可是對方已經被逼到沒路走了。我們不能只看數字。" },
+    { who: "魏玄朗", speaker: "hero", face: "nu", tx: "可是對方已經被逼到沒路走了。我們不能只看數字。", voice: "hero-05" },
     { who: "主管", speaker: "boss", face: "nu", tx: "你又想要自作主張結束掉事情嗎？這不是你一個人說了算！", voice: "boss-02" },
     { who: "魏玄朗", speaker: "hero", face: "nu", tx: "那就讓我去。這件事我來扛。就算最後吃虧的是我，我也不會看著不管。", voice: "hero-01" },
     { who: "旁白", tx: "整層樓只剩加班的燈，還有窗外越下越大的雨。" },
@@ -483,7 +484,7 @@
     MOD.px = Math.max(80, Math.min(MOD.worldW - 80, MOD.px));
     MOD.cam += (Math.max(0, Math.min(MOD.worldW - 960, MOD.px - 380)) - MOD.cam) * Math.min(1, dt * 6);
 
-    if (MOD.phase === "office" && !MOD.dlg && MOD.bossOn && MOD.bossX - MOD.px < HERO_R + BOSS_R + 18) {
+    if (MOD.phase === "office" && !MOD.dlg && MOD.bossOn && MOD.bossX - MOD.px < 122) {
       startDlg(MEET, "leave");
     }
     if (MOD.phase === "leave" && !MOD.dlg && MOD.px > 2220) {
@@ -786,16 +787,22 @@
     ctx.fillText("23:41　廣告公司　加班中", 24, 36);
     if (MOD.bossOn) {
       const bossMoving = MOD.bossLeave;
-      drawCharacter(
-        ART.bossIdle,
-        MOD.bossX - MOD.cam,
-        BOSS_H,
-        bossMoving ? 1 : MOD.bossFace,
-        bossMoving,
-        MOD.bossWalk,
-        ART.bossWalk,
-        BOSS_CYCLE
-      );
+      const curLine = MOD.dlg && MOD.dlg.lines[MOD.dlgI];
+      if (!bossMoving && curLine && curLine.voice === "boss-02") {
+        // 主管唸第 2 句時換指人圖（原圖面向左，與站姿左右相反，x 左移 28 對齊身體位置）
+        drawCharacter(ART.bossPoint, MOD.bossX - MOD.cam - 28, BOSS_H, 1, false, 0, null, BOSS_CYCLE);
+      } else {
+        drawCharacter(
+          ART.bossIdle,
+          MOD.bossX - MOD.cam,
+          BOSS_H,
+          bossMoving ? 1 : MOD.bossFace,
+          bossMoving,
+          MOD.bossWalk,
+          ART.bossWalk,
+          BOSS_CYCLE
+        );
+      }
     }
   }
 
