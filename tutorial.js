@@ -73,7 +73,7 @@
     return ready(f) ? f : fallback;
   }
 
-  const WORLD_W = 6400, GROUND = 534, HERO_H = 215, HERO_CYCLE = 106;
+  const WORLD_W = 6400, GROUND = 534, HERO_H = 215, HERO_CYCLE = 5; /* 38 格走路循環：每 5px 換一格（舊值 106 讓雙腳幾乎不交替，Xiao 18:33 抓到） */
   const WALK = 150, RUN = 272;
   const SPAWN_X = 300, MUTTER_X = 1250, HOWL_X = 2050, TRIP_X = 3350, HUT_X = 5450;
   const POST_X = 1500, GRAVE_X = 6050;
@@ -257,6 +257,7 @@
     T.phase = "rescue"; T.rescueT = 0;
     T.horseX = T.px - 980;
     T.knight = { state: "ridein", t: 0, rideV: 150, rideD: 0 };
+    T.rideInD = 0; T.dustP = []; T.dustT = 0;
     try { bgm.pause(); } catch (e) {}
     try { kbgm.currentTime = 0; kbgm.play().catch(() => {}); } catch (e) {}
   }
@@ -353,8 +354,21 @@
       const w = T.wolf, k = T.knight;
       if (k && !T.dlg) {
         k.t += dt;
+        /* 馬蹄揚塵（奔馳時持續產生、自然消散） */
+        if (T.dustP) {
+          for (let i = T.dustP.length - 1; i >= 0; i--) { const d = T.dustP[i]; d.a -= dt * 1.7; d.r += dt * 26; d.x += d.vx * dt; d.y -= dt * 9; if (d.a <= 0) T.dustP.splice(i, 1); }
+          if (k.state === "ridein" || k.state === "ride") {
+            T.dustT = (T.dustT || 0) + dt;
+            if (T.dustT > 0.045) {
+              T.dustT = 0;
+              const bx = k.state === "ridein" ? T.horseX - 55 : k.x + 55;
+              T.dustP.push({ x: bx + (Math.random() - 0.5) * 30, y: GROUND - 2, r: 5 + Math.random() * 5, a: 0.34, vx: (k.state === "ridein" ? -34 : 34) * (0.6 + Math.random() * 0.6) });
+            }
+          }
+        }
         if (k.state === "ridein") {
           T.horseX += 470 * dt;
+          T.rideInD = (T.rideInD || 0) + 470 * dt;
           if (T.horseX >= T.px - 350) { T.horseX = T.px - 350; k.state = "leap"; k.t = 0; if (!T.narr1) { T.narr1 = true; startDlg(NARR1); } }
         } else if (k.state === "leap") {
           if (k.t > 0.38) { k.state = "slash1"; k.t = 0; }
@@ -878,8 +892,9 @@
       let x = -(shift - k * bw);
       for (let j = k; x < 960; x += bw, j++) {
         ctx.save();
-        if (Math.abs(j) % 2 === 1) { ctx.translate(x + bw, 0); ctx.scale(-1, 1); ctx.drawImage(pim, 0, 0, bw, bh); }
-        else ctx.drawImage(pim, x, 0, bw, bh);
+        /* 每塊多畫 2px 重疊，避免小數座標下相鄰圖塊間露出底色的髮絲黑線（Xiao 18:33 抓到） */
+        if (Math.abs(j) % 2 === 1) { ctx.translate(x + bw, 0); ctx.scale(-1, 1); ctx.drawImage(pim, 0, 0, bw + 2, bh); }
+        else ctx.drawImage(pim, x, 0, bw + 2, bh);
         ctx.restore();
       }
       ctx.fillStyle = "#b3a05f";
@@ -982,13 +997,30 @@
   function drawRescue() {
     const k = T.knight, hx = T.horseX - T.cam;
     if (!k) { if (T.horseX) drawHorseStand(hx, true); return; }
-    const bob = Math.abs(Math.sin(T.t * 11)) * 4;
-    if (k.state === "ridein") {
+    /* 揚塵畫在馬身後面 */
+    if (T.dustP) for (const d of T.dustP) {
       ctx.save();
-      ctx.translate(0, -bob);
-      drawGroundIm(ART.dismount[0], hx, 373, false);
+      ctx.fillStyle = "rgba(198,180,128," + Math.max(0, d.a).toFixed(3) + ")";
+      ctx.beginPath(); ctx.ellipse(d.x - T.cam, d.y, d.r * 1.5, d.r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      shadow(hx, GROUND - 1, 105);
+    }
+    if (k.state === "ridein") {
+      /* 奔入改用奔馳圖集翻面＋逐格循環＋落蹄起伏，不再拿靜幀滑行（Xiao 18:33 抓「馬用飄的、女主角像貼圖」） */
+      const im = ART.knightRide;
+      if (ready(im)) {
+        const cw = im.naturalWidth / 4, chh = im.naturalHeight;
+        const HH = 302, w = HH * cw / chh;
+        const ph = (T.rideInD || 0) / 48, fi = Math.floor(ph) % 4;
+        const bobY = -Math.abs(Math.sin(ph * Math.PI)) * 6;
+        shadow(hx, GROUND - 1, 105);
+        ctx.save();
+        ctx.translate(hx, GROUND + bobY); ctx.scale(-1, 1);
+        ctx.drawImage(im, fi * cw, 0, cw, chh, -w / 2, -HH, w, HH);
+        ctx.restore();
+      } else {
+        drawGroundIm(ART.dismount[0], hx, 373, false);
+        shadow(hx, GROUND - 1, 105);
+      }
     } else if (k.state === "leap") {
       drawGroundIm(ART.dismount[1], hx + 26, 368, false);
       shadow(hx, GROUND - 1, 105);
@@ -1026,9 +1058,10 @@
       if (ready(im)) {
         const cw = im.naturalWidth / 4, chh = im.naturalHeight;
         const HH = 208, w = HH * cw / chh;
-        const fi = Math.floor((k.rideD || 0) / 62) % 4;
+        const ph = (k.rideD || 0) / 62, fi = Math.floor(ph) % 4;
+        const bobY = -Math.abs(Math.sin(ph * Math.PI)) * 5;
         shadow(x, GROUND - 1, 92);
-        ctx.drawImage(im, fi * cw, 0, cw, chh, x - w / 2, GROUND - HH, w, HH);
+        ctx.drawImage(im, fi * cw, 0, cw, chh, x - w / 2, GROUND - HH + bobY, w, HH);
       }
     }
   }
