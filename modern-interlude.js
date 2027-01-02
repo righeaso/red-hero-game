@@ -14,7 +14,7 @@
   interludeBgm.loop = true;
   interludeBgm.preload = "auto";
   const INTERLUDE_VOL = 0.34;
-  const VOICE_VER = "voice1";
+  const VOICE_VER = "voice2"; // 2027-01-02 主管兩句換低沉權威款新語音
   const voiceClips = {};
   let voiceAudio = null;
   let voiceState = "idle";
@@ -125,7 +125,7 @@
   const MEET = [
     { who: "主管", speaker: "boss", face: "nu", tx: "客戶那邊不能再讓。你再幫對方說話，這個案子就砸了。", voice: "boss-01" },
     { who: "魏玄朗", speaker: "hero", face: "nu", tx: "可是對方已經被逼到沒路走了。我們不能只看數字。" },
-    { who: "主管", speaker: "boss", face: "nu", tx: "你就是這樣。看到別人有困難就往前衝，連自己會不會受傷都不顧。", voice: "boss-02" },
+    { who: "主管", speaker: "boss", face: "nu", tx: "你又想要自作主張結束掉事情嗎？這不是你一個人說了算！", voice: "boss-02" },
     { who: "魏玄朗", speaker: "hero", face: "nu", tx: "那就讓我去。這件事我來扛。就算最後吃虧的是我，我也不會看著不管。", voice: "hero-01" },
     { who: "旁白", tx: "整層樓只剩加班的燈，還有窗外越下越大的雨。" },
   ];
