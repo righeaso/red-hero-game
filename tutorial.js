@@ -895,8 +895,9 @@
       let x = -(shift - k * bw);
       for (let j = k; x < 960; x += bw, j++) {
         ctx.save();
-        /* 每塊多畫 2px 重疊，避免小數座標下相鄰圖塊間露出底色的髮絲黑線（Xiao 18:33 抓到） */
-        if (Math.abs(j) % 2 === 1) { ctx.translate(x + bw, 0); ctx.scale(-1, 1); ctx.drawImage(pim, 0, 0, bw + 2, bh); }
+        /* 每塊往右多畫 2px 重疊，避免小數座標下相鄰圖塊間露出底色的髮絲黑線（Xiao 18:33 抓到）；
+           v24.60 修正：鏡像塊的 +2 原本往左長（translate x+bw），跟下一塊的交界仍是零重疊、黑線還在（Xiao 19:29 再抓），改 translate x+bw+2 讓它跟直向塊一樣往右重疊 */
+        if (Math.abs(j) % 2 === 1) { ctx.translate(x + bw + 2, 0); ctx.scale(-1, 1); ctx.drawImage(pim, 0, 0, bw + 2, bh); }
         else ctx.drawImage(pim, x, 0, bw + 2, bh);
         ctx.restore();
       }

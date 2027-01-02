@@ -679,9 +679,15 @@
     ctx.beginPath();
     ctx.ellipse(0, -1, Math.max(7, h * 0.16), 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
-    if (rim) ctx.filter = "drop-shadow(0 0 3px rgba(235,242,255,.9)) drop-shadow(0 0 7px rgba(235,242,255,.35))";
+    // v24.60：rim 改「背後柔光」——舊版兩層 drop-shadow 在真機上整個人發光、頭像被洗成半透明（Xiao 2027-01-02 回報），改成只在人物背後墊一層淡淡的徑向光暈，人本身不動
+    if (rim) {
+      const rg = ctx.createRadialGradient(0, -h * 0.60, 4, 0, -h * 0.60, h * 0.62);
+      rg.addColorStop(0, "rgba(190,205,235,.20)");
+      rg.addColorStop(1, "rgba(190,205,235,0)");
+      ctx.fillStyle = rg;
+      ctx.fillRect(-h * 0.62, -h * 1.22, h * 1.24, h * 1.24);
+    }
     ctx.drawImage(pic, -w / 2, -h, w, h);
-    ctx.filter = "none";
     ctx.restore();
   }
 
