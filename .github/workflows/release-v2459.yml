@@ -1,0 +1,27 @@
+name: release-v2459
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble APK and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          ls -la alfar-part-*
+          cat alfar-part-00 alfar-part-01 alfar-part-02 alfar-part-03 alfar-part-04 alfar-part-05 alfar-part-06 alfar-part-07 alfar-part-08 alfar-part-09 > alfar.apk
+          echo "8483f625e68081caeebf6cc01fce586bdce550a5c2b01645d188b1584e20f63e  alfar.apk" | sha256sum -c -
+          gh release create v24.59 alfar.apk --title "v24.59" --notes "女騎士下馬（6 格）、收劍（5 格）、上馬（6 格）改用 Xiao 生成的精靈圖逐格播放，不再是單張靜圖。"
+          gh release edit v24.59 --latest
+          git rm -q alfar-part-00 alfar-part-01 alfar-part-02 alfar-part-03 alfar-part-04 alfar-part-05 alfar-part-06 alfar-part-07 alfar-part-08 alfar-part-09
+          git config user.name "deploy-bot"
+          git config user.email "deploy@local"
+          git commit -m "remove v24.59 apk parts"
+          git push
